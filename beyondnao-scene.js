@@ -1,13 +1,13 @@
-/*! beyondNAO 3D scene v1.4.0 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.5.0 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
  *  behind them and only shows, hides and animates what is already on the page.
  *  Without WebGL, or if anything fails, the plain Webflow page remains.
  *  Hooks: .main with the sections .hero, #stations ([data-station] cards), #about;
  *  .scene-loader [data-bn=loader|pct]; .footer-bar (fixed over the scene in 3D) with
- *  [data-bn=hint|progress|progress-bar|links|prev|next|side-prev|side-next] and
- *  .scene-link items; #contact.contact-overlay with [data-bn=close].
- *  Shown or opened elements get the combo class is-active. Carousel and overlay
- *  also work without WebGL.
+ *  [data-bn=hint|progress|progress-bar|links]; #contact.contact-overlay with [data-bn=close].
+ *  The link slider (.scene-links) runs from its own script in the page settings.
+ *  Shown or opened elements get the combo class is-active. The overlay also works
+ *  without WebGL.
  *  Options on the <script> tag: data-music="https://…mp3" (wires [data-bn=sound]),
  *  ?no3d in the URL forces the fallback (for testing).
  */
@@ -75,13 +75,13 @@ html.bn-3d #about>*{position:fixed;left:0;right:0;bottom:150px;z-index:2;opacity
 html.bn-3d .cc-hero-title,html.bn-3d .cc-about-flow{position:relative;isolation:isolate}
 html.bn-3d .cc-hero-title::before,html.bn-3d .cc-about-flow::before{content:'';position:absolute;inset:-60px -90px;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(245,245,245,.96) 55%,rgba(245,245,245,.75) 75%,rgba(245,245,245,0) 100%)}
 html.bn-3d .footer-bar{position:fixed;left:0;right:0;bottom:0;pointer-events:none}
-html.bn-3d .footer-bar a{pointer-events:auto}
+html.bn-3d .footer-bar a,html.bn-3d .footer-bar button,html.bn-3d .footer-bar .scene-links{pointer-events:auto}
 .contact-overlay{-webkit-backdrop-filter:blur(4px)}
 .contact-overlay h2{color:#fff}
 .contact-overlay .cc-contact-flow>*{opacity:0;transform:translateY(8px);transition:opacity .5s ease,transform .5s ease}
 .contact-overlay.is-active .cc-contact-flow>*{opacity:1;transform:none}
 .contact-overlay a:focus-visible,.contact-close:focus-visible{outline:1.5px solid #fff;outline-offset:4px;border-radius:4px}
-.scene-links a:focus-visible,.scene-legal a:focus-visible{outline:1.5px solid #0F0E0D;outline-offset:4px;border-radius:4px}
+.scene-links a:focus-visible,.scene-links button:focus-visible,.scene-legal a:focus-visible{outline:1.5px solid #0F0E0D;outline-offset:4px;border-radius:4px}
 .scene-loader-icon{animation:bn-pulse 1.6s ease-in-out infinite}
 @keyframes bn-pulse{0%,100%{transform:scale(.92);opacity:.45}50%{transform:scale(1);opacity:1}}
 @keyframes bn-ca{0%{text-shadow:-3px 0 rgba(255,40,40,.45),3px 0 rgba(40,90,255,.45)}100%{text-shadow:0 0 rgba(255,40,40,0),0 0 rgba(40,90,255,0)}}
@@ -112,19 +112,11 @@ function makeLoader(){
     raf=requestAnimationFrame(tick)})();
   return P}
 
-/* ---------- UI that works with and without WebGL: link carousel and contact overlay ---------- */
+/* ---------- UI that works with and without WebGL: contact overlay ---------- */
 const UI={links:null,scramble:null};
 function initUI(){
-/* end screen: link carousel ([data-bn=links] with .scene-link items, current = is-current) */
+/* the link slider in the footer has its own script in the Webflow page settings */
 const links=bn('links');
-const LK=links?[...links.querySelectorAll('.scene-link')]:[];
-let lk=Math.max(0,LK.findIndex(a=>a.classList.contains('is-current')));
-const sideP=links&&bn('side-prev',links),sideN=links&&bn('side-next',links);
-function drawLinks(){const n=LK.length;if(!n)return;LK.forEach((a,i)=>a.classList.toggle('is-current',i===lk));
-  const c=LK[lk];if(/^https?:/.test(c.getAttribute('href')||'')){c.target='_blank';c.rel='noopener'}
-  if(sideP)sideP.textContent=LK[(lk+n-1)%n].textContent.trim();if(sideN)sideN.textContent=LK[(lk+1)%n].textContent.trim()}
-[['prev',-1],['next',1]].forEach(([k,d])=>{const b=links&&bn(k,links);if(b)b.addEventListener('click',e=>{e.preventDefault();if(LK.length){lk=(lk+d+LK.length)%LK.length;drawLinks();LK[lk].focus({preventScroll:true})}})});
-drawLinks();
 /* contact overlay: the Webflow element #contact.contact-overlay, opened with the combo is-active */
 const C=qs('#contact');UI.links=links;if(!C)return;
 const closeBtn=bn('close',C);
