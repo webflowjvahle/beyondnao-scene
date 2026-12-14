@@ -1,4 +1,4 @@
-/*! beyondNAO 3D scene v1.1.0 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.2.0 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  The page content stays normal Webflow markup. This script only adds a fixed WebGL
  *  scene behind it and, while the scene runs, turns the station cards and the About
  *  block into scroll-driven overlays (class html.bn-3d). Without WebGL, or if anything
@@ -61,7 +61,7 @@ function mini(k){
 const CSS=`
 .bn-mini{display:block;flex:none}
 .text-wrap.cc-station-num{display:flex;align-items:center;gap:14px}
-.bn-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none;opacity:0;transition:opacity .9s ease}
+.bn-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none;opacity:0}
 html.bn-3d .bn-canvas.on{opacity:1}
 html.bn-3d .main{position:relative;z-index:1}
 html.bn-3d .footer{display:none}
@@ -113,7 +113,12 @@ html.bn-3d .bn-hud{display:flex}
   .bn-links .bn-side{display:none}
   .bn-br a{padding:12px 0;margin:-12px 0}
 }
-@media (prefers-reduced-motion:reduce){.bn-canvas{transition:none}.bn-ca{animation:none}}
+#bn-loader{position:fixed;inset:0;z-index:2147483000;background:#F5F5F5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px}
+#bn-loader svg{animation:bn-pulse 1.6s ease-in-out infinite}
+@keyframes bn-pulse{0%,100%{transform:scale(.92);opacity:.45}50%{transform:scale(1);opacity:1}}
+#bn-loader .bn-mono{display:flex;gap:18px;color:#6B6A65;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:11.5px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;line-height:1.5}
+#bn-loader b{font-weight:500;color:#0F0E0D;min-width:4ch;text-align:right}
+@media (prefers-reduced-motion:reduce){.bn-canvas{transition:none}.bn-ca{animation:none}#bn-loader svg{animation:none}}
 `;
 
 /* ---------- boot ---------- */
@@ -122,20 +127,45 @@ function loadScript(src){return new Promise((res,rej)=>{const s=D.createElement(
 function webglOK(){try{const c=D.createElement('canvas');const g=c.getContext('webgl2')||c.getContext('webgl');if(!g)return false;const x=g.getExtension('WEBGL_lose_context');if(x)x.loseContext();return true}catch(e){return false}}
 function ready(fn){D.readyState==='loading'?D.addEventListener('DOMContentLoaded',fn,{once:true}):fn()}
 
-ready(async()=>{
+/* loader: same as the prototype (pulsing pyramid, "Loading n%"), shown from the moment the script runs */
+function makeLoader(){
+  const el=D.createElement('div');el.id='bn-loader';el.setAttribute('role','status');el.setAttribute('aria-label','Loading');
+  el.innerHTML='<svg width="34" height="30" viewBox="0 0 34 30" fill="#0F0E0D" aria-hidden="true"><polygon points="17,1 33,29 1,29"/></svg><div class="bn-mono" aria-hidden="true"><span>Loading</span><b>0%</b></div>';
+  D.body.appendChild(el);
+  const pct=el.querySelector('b'),t0=performance.now();let loaded=false,raf=0,done=null;
+  const P={el,
+    finish(){loaded=true;return new Promise(r=>done=r)},
+    kill(){cancelAnimationFrame(raf);el.remove()}};
+  (function tick(){const e=performance.now()-t0,target=loaded?100:Math.min(90,e/25),shown=Math.min(target,e/16);
+    pct.textContent=Math.floor(shown)+'%';
+    if(shown>=100&&e>1600){done&&done();return}
+    raf=requestAnimationFrame(tick)})();
+  return P}
+
+function boot(){
+  if(window.__bnBooted)return;window.__bnBooted=1;
   const st=D.createElement('style');st.id='bn-scene-css';st.textContent=CSS;D.head.appendChild(st);
   const cards=['clients','advisors','partners'].map(k=>qs('[data-station="'+k+'"]'));
   cards.forEach((c,i)=>{const n=c&&c.querySelector('.cc-station-num');if(n&&!n.querySelector('.bn-mini'))n.insertAdjacentHTML('afterbegin',mini(i))});
   const els={hero:qs('.hero'),stations:qs('#stations'),about:qs('#about'),contact:qs('#contact')};
   if(NO3D||!webglOK()||cards.some(c=>!c)||Object.values(els).some(e=>!e))return;   // fallback: plain Webflow page
-  try{
+  const L=makeLoader();
+  const bail=e=>{HTML.classList.remove('bn-3d');L.kill();console.warn('[beyondNAO] 3D scene off:',e)};
+  const guard=setTimeout(()=>bail('timeout'),12000);   // never keep the page behind the loader
+  (async()=>{try{
     if(!window.THREE)await loadScript(CDN.three);
     if(!window.gsap)await loadScript(CDN.gsap);
     if(!window.ScrollTrigger)await loadScript(CDN.st);
     gsap.registerPlugin(ScrollTrigger);
-    start(els,cards);
-  }catch(e){HTML.classList.remove('bn-3d');console.warn('[beyondNAO] 3D scene off:',e)}
-});
+    const api=start(els,cards);
+    clearTimeout(guard);
+    await L.finish();
+    /* loader fades out (0.8s) while the logo intro starts, as in the prototype */
+    gsap.to(L.el,{autoAlpha:0,duration:.8,ease:'power1.out',onComplete:()=>L.kill()});
+    api.playIntro();
+  }catch(e){clearTimeout(guard);bail(e)}})();
+}
+if(D.body&&qs('.footer, #contact'))boot();else ready(boot);
 
 /* ================================================================================== */
 function start(E,CARDS){
@@ -446,7 +476,20 @@ const setS=(el,prop,v)=>{let m=memo.get(el);if(!m)memo.set(el,m={});if(m[prop]!=
 const q3=v=>Math.round(v*1000)/1000;
 
 /* ---------- loop ---------- */
-const clock=new THREE.Clock();let startT=0,lastShown=[false,false,false],aboutShown=false;
+const clock=new THREE.Clock();let lastShown=[false,false,false],aboutShown=false;
+/* ---------- start animation (GSAP timeline, timings as in the prototype) ----------
+   bars grow from the centre out (0.75s each, 60ms stagger), the icon slides left (0.95s-1.65s),
+   then the wordmark letters fade in one after another (from 1.2s, 40ms stagger) */
+const SMOOTH=u=>u*u*(3-2*u);
+const INTRO={on:0,bars:iconBars.map(()=>({s:0})),shift:{v:0},lets:letters.map(()=>({v:0}))};
+function playIntro(){
+  INTRO.on=1;
+  if(reduce){INTRO.bars.forEach(b=>b.s=1);INTRO.shift.v=1;INTRO.lets.forEach(l=>l.v=1);return}
+  const tl=gsap.timeline();
+  iconBars.forEach((b,i)=>tl.to(INTRO.bars[i],{s:1,duration:.75,ease:'power2.inOut'},b.d*.06));
+  tl.to(INTRO.shift,{v:1,duration:.7,ease:SMOOTH},.95);
+  INTRO.lets.forEach((l,i)=>tl.to(l,{v:1,duration:.35,ease:SMOOTH},1.2+i*.04));
+  return tl}
 let ftAcc=0,ftN=0,adaptT=0;
 function frame(){
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
@@ -470,13 +513,12 @@ function frame(){
   root.scale.setScalar(1+(reduce?0:end*Math.sin(t*1.6)*.012));
 
   /* logo: builds once on start (icon, then slides left, wordmark), fades on scroll, returns at the end */
-  const endZ=p>.5,Lw=endZ?sm(.925,.94,p):1-sm(.002,.02,p);
-  const tau=reduce?99:t-startT;
+  const endZ=p>.5,Lw=endZ?sm(.925,.94,p):INTRO.on*(1-sm(.002,.02,p));
   const endK=endZ?lerp(1.9,1,hb(sm(.948,.978,p))):1;logo.scale.setScalar(LOGO_K*endK);
-  logo.position.x=LOGO_SHIFT*LOGO_K*(endZ?hb(sm(.948,.978,p)):sm(.95,1.65,tau));logo.position.y=.7;
+  logo.position.x=LOGO_SHIFT*LOGO_K*(endZ?hb(sm(.948,.978,p)):INTRO.shift.v);logo.position.y=.7;
   iconMat.opacity=Lw;
-  letters.forEach((m,i)=>{m.material.opacity=endZ?sm(.958+i*.003,.978+i*.003,p):Lw*sm(1.2+i*.04,1.55+i*.04,tau);m.visible=m.material.opacity>.003});
-  iconBars.forEach(b=>{b.h.scale.y=Math.max(.001,hb((tau-b.d*.06)/.75))});logo.visible=Lw>.003||letters.some(m=>m.visible);icon.visible=Lw>.003;
+  letters.forEach((m,i)=>{m.material.opacity=endZ?sm(.958+i*.003,.978+i*.003,p):Lw*INTRO.lets[i].v;m.visible=m.material.opacity>.003});
+  iconBars.forEach((b,i)=>{b.h.scale.y=Math.max(.001,endZ?1:INTRO.bars[i].s)});logo.visible=Lw>.003||letters.some(m=>m.visible);icon.visible=Lw>.003;
   const pyS=sm(.008,.06,p);pyr.scale.setScalar(Math.max(.001,pyS));pyr.visible=pyS>.002&&dis<.999;
   const solid=1-dis;
   bundles.forEach(B=>{const k=B.k,f=focus[k];
@@ -548,8 +590,8 @@ HTML.classList.add('bn-3d');
 ScrollTrigger.refresh();measure();target=cur=progressAt(scrollY);
 warmUp();
 gsap.ticker.add(tick);
-startT=clock.getElapsedTime()+.2;
-requestAnimationFrame(()=>cv.classList.add('on'));
+cv.classList.add('on');
 window.__bn={get p(){return cur},get ready(){return partsReady},prepParticles};
+return {playIntro};
 }
 })();
