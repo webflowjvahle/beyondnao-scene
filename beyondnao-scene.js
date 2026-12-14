@@ -1,4 +1,4 @@
-/*! beyondNAO 3D scene v1.6.5 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.6.6 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
  *  behind them and only shows, hides and animates what is already on the page.
  *  Without WebGL, or if anything fails, the plain Webflow page remains.
@@ -104,13 +104,15 @@ function loadScript(src){return new Promise((res,rej)=>{const s=D.createElement(
 function webglOK(){try{const c=D.createElement('canvas');const g=c.getContext('webgl2')||c.getContext('webgl');if(!g)return false;const x=g.getExtension('WEBGL_lose_context');if(x)x.loseContext();return true}catch(e){return false}}
 function ready(fn){D.readyState==='loading'?D.addEventListener('DOMContentLoaded',fn,{once:true}):fn()}
 
+/* hide the loader for good: works even when the page head forces .scene-loader{display:flex} */
+function hideLoader(el){el=el||bn('loader');if(!el)return;el.classList.remove('is-active');el.classList.add('is-done');el.style.setProperty('display','none','important')}
 /* loader: the Webflow element [data-bn=loader] ("Loading n%"), shown from the moment the script runs */
 function makeLoader(){
   const el=bn('loader');if(el){D.body.appendChild(el);el.classList.add('is-active')}
   const pct=el&&bn('pct',el),t0=performance.now();let loaded=false,raf=0,done=null;
   const P={el,
     finish(){loaded=true;return new Promise(r=>done=r)},
-    kill(){cancelAnimationFrame(raf);if(el){el.classList.remove('is-active');el.style.opacity='';el.style.visibility=''}}};
+    kill(){cancelAnimationFrame(raf);hideLoader(el)}};
   (function tick(){const e=performance.now()-t0,target=loaded?100:Math.min(90,e/25),shown=Math.min(target,e/16);
     if(pct)pct.textContent=Math.floor(shown)+'%';
     if(shown>=100&&e>1600){done&&done();return}
@@ -149,7 +151,7 @@ function boot(){
   const cards=['clients','advisors','partners'].map(k=>qs('[data-station="'+k+'"]'));
   cards.forEach((c,i)=>{const n=c&&c.querySelector('.cc-station-num');if(n&&!n.querySelector('svg'))n.insertAdjacentHTML('afterbegin',mini(i))});
   const els={scene:qs('.main'),hero:qs('.hero'),stations:qs('#stations'),about:qs('#about')};
-  if(NO3D||!webglOK()||cards.some(c=>!c)||Object.values(els).some(e=>!e))return;   // fallback: plain Webflow page
+  if(NO3D||!webglOK()||cards.some(c=>!c)||Object.values(els).some(e=>!e)){hideLoader();return}   // fallback: plain Webflow page
   const L=makeLoader();
   const bail=e=>{HTML.classList.remove('bn-3d');L.kill();
     D.querySelectorAll('[data-bn=hint],[data-bn=progress],[data-bn=sound]').forEach(el=>el.classList.remove('is-active'));
