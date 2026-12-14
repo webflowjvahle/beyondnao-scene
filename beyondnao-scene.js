@@ -1,4 +1,4 @@
-/*! beyondNAO 3D scene v1.6.3 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.6.4 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
  *  behind them and only shows, hides and animates what is already on the page.
  *  Without WebGL, or if anything fails, the plain Webflow page remains.
@@ -95,6 +95,10 @@ html.bn-3d .footer-bar a,html.bn-3d .footer-bar button,html.bn-3d .footer-bar .s
 
 /* ---------- boot ---------- */
 const NO3D=/[?&]no3d\b/.test(location.search);
+/* reload always starts at the top (Jens 2026-12-14); a #hash link still jumps to its target */
+const toTop=()=>{if(!location.hash)window.scrollTo(0,0)};
+try{if('scrollRestoration' in history)history.scrollRestoration='manual'}catch(e){}
+toTop();addEventListener('pagehide',()=>window.scrollTo(0,0));addEventListener('load',toTop,{once:true});
 function loadScript(src){return new Promise((res,rej)=>{const s=D.createElement('script');s.src=src;s.async=true;s.crossOrigin='anonymous';s.onload=res;s.onerror=()=>rej(new Error('load '+src));D.head.appendChild(s)})}
 function webglOK(){try{const c=D.createElement('canvas');const g=c.getContext('webgl2')||c.getContext('webgl');if(!g)return false;const x=g.getExtension('WEBGL_lose_context');if(x)x.loseContext();return true}catch(e){return false}}
 function ready(fn){D.readyState==='loading'?D.addEventListener('DOMContentLoaded',fn,{once:true}):fn()}
@@ -556,7 +560,7 @@ function warmUp(){try{parts.visible=true;rings.forEach(r=>r.visible=true);render
   (window.requestIdleCallback||(f=>setTimeout(f,400)))(()=>prepParticles(),{timeout:2500})}
 
 HTML.classList.add('bn-3d');
-ScrollTrigger.refresh();measure();target=cur=progressAt(scrollY);
+toTop();ScrollTrigger.refresh();measure();target=cur=progressAt(scrollY);
 warmUp();
 gsap.ticker.add(tick);
 cv.classList.add('on');
