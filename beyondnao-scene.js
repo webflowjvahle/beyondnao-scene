@@ -1,4 +1,4 @@
-/*! beyondNAO 3D scene v1.7.3 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.7.4 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
  *  behind them and only shows, hides and animates what is already on the page.
  *  Without WebGL, or if anything fails, the plain Webflow page remains.
@@ -87,6 +87,7 @@ html.bn-3d .hero .text-eyebrow{position:relative;z-index:1}
 @keyframes bn-pulse{0%,100%{transform:scale(.92);opacity:.45}50%{transform:scale(1);opacity:1}}
 @keyframes bn-ca{0%{text-shadow:-3px 0 rgba(255,40,40,.45),3px 0 rgba(40,90,255,.45)}100%{text-shadow:0 0 rgba(255,40,40,0),0 0 rgba(40,90,255,0)}}
 .bn-ca{animation:bn-ca .8s ease-out}
+@media (max-width:819px){html.bn-3d .main{height:1400vh}}
 @media (max-width:767px){
   html.bn-3d [data-station]{bottom:60px}
   html.bn-3d #about>*{bottom:112px}
@@ -495,7 +496,8 @@ function frame(){
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
   /* adaptive resolution: drop pixel ratio a step when frames stay slow */
   ftAcc+=dt;ftN++;if(ftN>=90){const avg=ftAcc/ftN;ftAcc=0;ftN=0;if(avg>.024&&dpr>1&&t-adaptT>2){dpr=Math.max(1,dpr-.25);adaptT=t;resize();landMat.uniforms.uDpr.value=renderer.getPixelRatio()}}
-  cur=reduce?target:cur+(target-cur)*(1-Math.exp(-dt*7));
+  /* phones: longer scroll track (1400vh) and a capped scene speed, so a touch fling does not race through the stations (closer to the prototype) */
+  {let d=(target-cur)*(1-Math.exp(-dt*7));if(mob&&!reduce){const mx=dt*.2;d=Math.max(-mx,Math.min(mx,d))}cur=reduce?target:cur+d}
   if(Math.abs(target-cur)<1e-5)cur=target;
   const p=cur;
   smx+=(mx-smx)*cl(dt*3);smy+=(my-smy)*cl(dt*3);
