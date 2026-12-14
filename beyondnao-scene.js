@@ -1,4 +1,4 @@
-/*! beyondNAO 3D scene v1.6.6 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.6.7 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
  *  behind them and only shows, hides and animates what is already on the page.
  *  Without WebGL, or if anything fails, the plain Webflow page remains.
@@ -416,12 +416,24 @@ D.addEventListener('pointerleave',()=>{hasPointer=false});
 
 /* ---------- scramble text (titles when a station is reached) ---------- */
 const GLY='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
-function scramble(el,ms=700){if(!el||reduce)return;const txt=el.dataset.bnTxt||(el.dataset.bnTxt=el.textContent);const t0=performance.now();cancelAnimationFrame(el._sr);
+/* each letter sits in a fixed-width box (measured once in the final text) and words never break,
+   so the random glyphs can't change the line wrap while the title scrambles */
+function scrambleBoxes(el){if(el._bnc&&el.isConnected&&el.contains(el._bnc[0].s))return el._bnc;
+  const txt=el.dataset.bnTxt||(el.dataset.bnTxt=el.textContent);el.textContent='';const ch=[];
+  txt.split(/(\s+)/).forEach(part=>{if(!part)return;if(/^\s+$/.test(part)){el.appendChild(D.createTextNode(' '));return}
+    const w=D.createElement('span');w.style.cssText='display:inline-block;white-space:nowrap';w.setAttribute('aria-hidden','true');
+    for(const c of part){const sp=D.createElement('span');sp.textContent=c;sp.style.display='inline-block';w.appendChild(sp);ch.push({s:sp,c})}
+    el.appendChild(w)});
+  const fs=parseFloat(getComputedStyle(el).fontSize)||16;
+  ch.forEach(o=>{const wd=o.s.getBoundingClientRect().width;if(wd>0){o.s.style.width=(wd/fs).toFixed(4)+'em';o.s.style.textAlign='center'}});
+  return el._bnc=ch}
+function scramble(el,ms=700){if(!el||reduce)return;const txt=el.dataset.bnTxt||(el.dataset.bnTxt=el.textContent);cancelAnimationFrame(el._sr);
   if(!el.hasAttribute('aria-label'))el.setAttribute('aria-label',txt);
+  const ch=scrambleBoxes(el),n=ch.length,t0=performance.now();
   el.classList.remove('bn-ca');void el.offsetWidth;el.classList.add('bn-ca');
-  (function f(){const k=Math.min(1,(performance.now()-t0)/ms);let o='';
-    for(let i=0;i<txt.length;i++){const c=txt[i];o+=(c===' '||i<k*txt.length)?c:GLY[(Math.random()*GLY.length)|0]}
-    el.textContent=k<1?o:txt;if(k<1)el._sr=requestAnimationFrame(f)})()}
+  (function f(){const k=Math.min(1,(performance.now()-t0)/ms);
+    for(let i=0;i<n;i++){const o=ch[i];o.s.textContent=(k>=1||i<k*n)?o.c:GLY[(Math.random()*GLY.length)|0]}
+    if(k<1)el._sr=requestAnimationFrame(f)})()}
 UI.scramble=scramble;
 
 /* ---------- sound: Webflow button [data-bn=sound] with the custom attribute data-music="https://…" ----------
