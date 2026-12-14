@@ -1,4 +1,4 @@
-/*! beyondNAO 3D scene v1.6.1 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.6.2 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
  *  behind them and only shows, hides and animates what is already on the page.
  *  Without WebGL, or if anything fails, the plain Webflow page remains.
@@ -523,6 +523,7 @@ function frame(){
   let lv=0,lt=bot;CARDS.forEach((L,k)=>{const v=sm(.6,1,focus[k]);if(v>lv){lv=v;lt=rects.cards[k]}});
   bot=lerp(bot,lt-18,lv);
   const aoV=sm(.80,.83,p)*(1-sm(.87,.89,p));if(aoV>0)bot=lerp(bot,rects.about-12,aoV);
+  const lo=sm(.972,.99,p);
   const R=Math.max(120,bot-top),off=(Hh/2-(top+bot)/2);
   {const F=Math.pow(Math.max(1,1.25/cam.aspect),.85)*Math.max(1,(Hh*.62)/R*(lv>aoV?lv:aoV)+(1-Math.max(lv,aoV)));
    if(F>1.0001)c.pos=c.look.clone().add(c.pos.clone().sub(c.look).multiplyScalar(F))}
