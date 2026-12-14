@@ -1,9 +1,10 @@
-/*! beyondNAO 3D scene v1.0.0 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.1.0 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  The page content stays normal Webflow markup. This script only adds a fixed WebGL
  *  scene behind it and, while the scene runs, turns the station cards and the About
  *  block into scroll-driven overlays (class html.bn-3d). Without WebGL, or if anything
  *  fails, nothing changes and the plain Webflow page remains.
- *  Hooks: .hero, #stations, [data-station] (3 cards), #about, #contact, .footer
+ *  Hooks: .hero, #stations, [data-station] (3 cards), #about, #contact (becomes the
+ *  "Get in touch" overlay; its links feed the end carousel), .footer (legal links)
  *  Options on the <script> tag: data-music="https://…mp3" (shows the sound switch),
  *  ?no3d in the URL forces the fallback (for testing).
  */
@@ -63,12 +64,37 @@ const CSS=`
 .bn-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none;opacity:0;transition:opacity .9s ease}
 html.bn-3d .bn-canvas.on{opacity:1}
 html.bn-3d .main{position:relative;z-index:1}
-html.bn-3d .footer{position:relative;z-index:2;background:#F5F5F5}
+html.bn-3d .footer{display:none}
+html.bn-3d #contact{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:96px clamp(1.25rem,4vw,3.5rem);margin:0;background:rgba(16,16,17,.66);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);opacity:0;visibility:hidden;transition:opacity .55s ease,visibility 0s .55s;color:rgba(255,255,255,.8)}
+html.bn-3d #contact.bn-on{opacity:1;visibility:visible;transition:opacity .55s ease,visibility 0s}
+html.bn-3d #contact>:not(.bn-close){width:min(560px,100%);padding:0;margin:0}
+html.bn-3d #contact h2,html.bn-3d #contact a{color:#fff}
+html.bn-3d #contact h2{font-size:clamp(40px,4.6vw,80px);line-height:.98;letter-spacing:-.015em}
+html.bn-3d #contact .cc-eyebrow-muted{color:rgba(255,255,255,.45)}
+html.bn-3d #contact .cc-contact-flow::before{display:none}
+html.bn-3d #contact .cc-contact-flow>*{opacity:0;transform:translateY(8px);transition:opacity .5s ease,transform .5s ease}
+html.bn-3d #contact.bn-on .cc-contact-flow>*{opacity:1;transform:none}
+html.bn-3d #contact .bn-close:focus-visible{outline:1.5px solid #fff;outline-offset:4px}
+html.bn-3d #contact a:focus-visible{outline:1.5px solid #fff;outline-offset:4px;border-radius:4px}
+.bn-close,html.bn-3d #contact .bn-close{all:unset;position:fixed;top:20px;right:clamp(1.25rem,4vw,3.5rem);cursor:pointer;background:#D4D4D1;color:#0F0E0D;border-radius:4px;padding:8px 14px;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:14px;font-weight:500;line-height:normal;transition:background .25s}
+.bn-close:hover,html.bn-3d #contact .bn-close:hover{background:#E6E6E3}
+.bn-hud.bn-links{left:50%;bottom:66px;transform:translateX(-50%);align-items:center;gap:clamp(14px,2vw,28px);opacity:0;font-family:'Forum',Georgia,serif;font-size:20px;letter-spacing:0;text-transform:none}
+.bn-links .bn-arr{all:unset;pointer-events:auto;cursor:pointer;opacity:.45;display:flex;padding:14px 10px;transition:opacity .2s}
+.bn-links .bn-arr:hover{opacity:1}
+.bn-links .bn-side{opacity:.38;min-width:96px;text-align:center}
+.bn-links .bn-cur{pointer-events:auto;position:relative;color:#0F0E0D;text-decoration:none;padding:10px 22px;min-width:120px;text-align:center;white-space:nowrap}
+.bn-links .bn-c{position:absolute;width:7px;height:7px;border:0 solid #0F0E0D}
+.bn-links .tl{left:0;top:0;border-left-width:1px;border-top-width:1px}.bn-links .tr{right:0;top:0;border-right-width:1px;border-top-width:1px}
+.bn-links .bl{left:0;bottom:0;border-left-width:1px;border-bottom-width:1px}.bn-links .br{right:0;bottom:0;border-right-width:1px;border-bottom-width:1px}
+.bn-links .bn-arr:focus-visible,.bn-links .bn-cur:focus-visible,.bn-br a:focus-visible{outline:1.5px solid #0F0E0D;outline-offset:4px;border-radius:4px}
+.bn-br{right:clamp(1.25rem,4vw,3.5rem);bottom:24px;gap:18px}
+.bn-br a{pointer-events:auto;color:#0F0E0D;opacity:.35;text-decoration:none;transition:opacity .25s}
+.bn-br a:hover{opacity:.8}
 html.bn-3d #stations{height:400vh;padding-top:0;padding-bottom:0}
 html.bn-3d [data-station]{position:fixed;left:50%;bottom:clamp(72px,10vh,96px);z-index:2;margin:0;width:min(68.75rem,calc(100vw - 2 * clamp(1.25rem,4vw,3.5rem)));opacity:0;transform:translate(-50%,14px);pointer-events:none;will-change:opacity,transform}
 html.bn-3d #about{height:120vh;padding-top:0;padding-bottom:0}
 html.bn-3d #about>*{position:fixed;left:0;right:0;bottom:150px;z-index:2;opacity:0;pointer-events:none;will-change:opacity,transform}
-html.bn-3d .bn-spacer{height:150vh}
+html.bn-3d .bn-spacer{height:180vh}
 html.bn-3d .cc-hero-title,html.bn-3d .cc-about-flow,html.bn-3d .cc-contact-flow{position:relative;isolation:isolate}
 html.bn-3d .cc-hero-title::before,html.bn-3d .cc-about-flow::before,html.bn-3d .cc-contact-flow::before{content:'';position:absolute;inset:-60px -90px;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(245,245,245,.96) 55%,rgba(245,245,245,.75) 75%,rgba(245,245,245,0) 100%)}
 .bn-hud{position:fixed;z-index:3;pointer-events:none;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:11.5px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;line-height:1.5;color:#0F0E0D;display:none}
@@ -84,6 +110,8 @@ html.bn-3d .bn-hud{display:flex}
   html.bn-3d [data-station]{bottom:60px}
   html.bn-3d #about>*{bottom:112px}
   .bn-pbar{width:22vw}
+  .bn-links .bn-side{display:none}
+  .bn-br a{padding:12px 0;margin:-12px 0}
 }
 @media (prefers-reduced-motion:reduce){.bn-canvas{transition:none}.bn-ca{animation:none}}
 `;
@@ -120,10 +148,43 @@ const rmq=matchMedia('(prefers-reduced-motion: reduce)');let reduce=rmq.matches;
 /* ---------- DOM: canvas, spacer for the finale, HUD ---------- */
 const cv=D.createElement('canvas');cv.className='bn-canvas';cv.setAttribute('aria-hidden','true');D.body.prepend(cv);
 const spacer=D.createElement('div');spacer.className='bn-spacer';spacer.setAttribute('aria-hidden','true');E.contact.before(spacer);
+/* end screen: link carousel (links read from #contact), legal links (read from .footer), contact overlay */
+const ARR=d=>'<svg width="34" height="10" viewBox="0 0 34 10" fill="none" stroke="#0F0E0D" stroke-width="1" aria-hidden="true"><path d="'+(d<0?'M34 5H2M6 1L2 5l4 4':'M0 5h32M28 1l4 4-4 4')+'"/></svg>';
+const LINKS=[...E.contact.querySelectorAll('a[href]')].filter(a=>!/^mailto:/i.test(a.getAttribute('href'))).map(a=>({t:a.textContent.trim(),h:a.getAttribute('href')}));
+LINKS.splice(Math.min(1,LINKS.length),0,{t:'Get in touch',h:'#contact',gt:1});
+let lk=LINKS.findIndex(l=>l.gt);
+const links=D.createElement('nav');links.className='bn-hud bn-links';links.setAttribute('aria-label','Links');
+links.innerHTML='<button type="button" class="bn-arr" data-d="-1" aria-label="Previous link">'+ARR(-1)+'</button><span class="bn-side" aria-hidden="true"></span><a class="bn-cur" href="#"><i class="bn-c tl"></i><i class="bn-c tr"></i><i class="bn-c bl"></i><i class="bn-c br"></i><span class="bn-txt"></span></a><span class="bn-side" aria-hidden="true"></span><button type="button" class="bn-arr" data-d="1" aria-label="Next link">'+ARR(1)+'</button>';
+const lkCur=links.querySelector('.bn-cur'),lkSides=links.querySelectorAll('.bn-side');
+function drawLinks(){const n=LINKS.length,c=LINKS[lk];links.querySelector('.bn-txt').textContent=c.t;lkCur.href=c.h;
+  if(/^https?:/.test(c.h)){lkCur.target='_blank';lkCur.rel='noopener'}else{lkCur.removeAttribute('target');lkCur.removeAttribute('rel')}
+  lkSides[0].textContent=LINKS[(lk+n-1)%n].t;lkSides[1].textContent=LINKS[(lk+1)%n].t}
+links.querySelectorAll('.bn-arr').forEach(b=>b.addEventListener('click',()=>{lk=(lk+(+b.dataset.d)+LINKS.length)%LINKS.length;drawLinks()}));
+lkCur.addEventListener('click',e=>{if(LINKS[lk].gt){e.preventDefault();gtSet(true)}});
+drawLinks();
+const br=D.createElement('div');br.className='bn-hud bn-br';
+const foot=qs('.footer');if(foot)foot.querySelectorAll('a[href]').forEach(a=>{const c=a.cloneNode(true);c.removeAttribute('class');br.appendChild(c)});
+/* contact overlay (the Webflow #contact section, shown as a dialog) */
+const closeBtn=D.createElement('button');closeBtn.type='button';closeBtn.className='bn-close';closeBtn.textContent='Close';E.contact.prepend(closeBtn);
+D.body.append(E.contact);   // out of .main's stacking context, so the overlay covers nav and HUD
+E.contact.setAttribute('role','dialog');E.contact.setAttribute('aria-modal','true');E.contact.setAttribute('aria-label','Get in touch');E.contact.inert=true;
+let gtOpen=false,gtFrom=null;
+[...E.contact.querySelectorAll('.cc-contact-flow>*')].forEach((el,i)=>el.style.transitionDelay=(.12+i*.06)+'s');
+function gtSet(o){if(o===gtOpen)return;gtOpen=o;
+  [...D.body.children].forEach(el=>{if(el!==E.contact&&el.tagName!=='SCRIPT'&&el.tagName!=='STYLE')el.inert=o});
+  E.contact.inert=!o;E.contact.classList.toggle('bn-on',o);D.body.classList.toggle('bn-gtopen',o);
+  if(o){gtFrom=D.activeElement;setTimeout(()=>closeBtn.focus({preventScroll:true}),60);scramble(E.contact.querySelector('h2'))}
+  else if(gtFrom&&gtFrom.focus)gtFrom.focus({preventScroll:true})}
+closeBtn.addEventListener('click',()=>gtSet(false));
+E.contact.addEventListener('click',e=>{if(e.target===E.contact)gtSet(false)});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&gtOpen)gtSet(false)});
+/* "Get in touch" buttons elsewhere (nav) open the overlay instead of the mail app */
+D.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a');if(!a||E.contact.contains(a)||links.contains(a))return;
+  const h=a.getAttribute('href')||'';if(h==='#contact'||(/^mailto:/i.test(h)&&/get in touch/i.test(a.textContent))){e.preventDefault();gtSet(true)}},true);
 const bl=D.createElement('div');bl.className='bn-hud bn-bl';
 bl.innerHTML='<span class="bn-hint" aria-hidden="true">Scroll down<br>to discover</span>'+(MUSIC?'<button type="button" class="bn-snd" aria-pressed="false"><svg width="16" height="14" viewBox="0 0 16 14" fill="none" stroke="#0F0E0D" stroke-width="1.3" aria-hidden="true"><path d="M1 5h3l4-3v10L4 9H1z"/><path class="bn-sw" d="M11 4.5l4 5M15 4.5l-4 5"/></svg><span class="bn-sndl">Sound: Off</span></button>':'');
 const pbar=D.createElement('div');pbar.className='bn-hud bn-pbar';pbar.setAttribute('aria-hidden','true');pbar.innerHTML='<i></i>';
-D.body.append(bl,pbar);
+D.body.append(bl,pbar,links,br);
 const hint=bl.querySelector('.bn-hint'),pfill=pbar.firstChild;
 const aboutBox=E.about.firstElementChild;
 const heroBox=E.hero.firstElementChild;
@@ -337,12 +398,12 @@ function camAt(p,t){
    Anchors are measured from the Webflow sections on every ScrollTrigger refresh. */
 let anchors=[[0,0],[1,1]],target=0,cur=0;
 const docTop=el=>el.getBoundingClientRect().top+scrollY;
-let rects={cards:[0,0,0],about:0,contactDoc:0,vh:innerHeight};
+let rects={cards:[0,0,0],about:0,vh:innerHeight};
 function measure(){
-  const vh=innerHeight,st=docTop(E.stations),sh=E.stations.offsetHeight,ab=docTop(E.about)+E.about.offsetHeight,ct=docTop(E.contact);
-  anchors=[[0,0],[st,.20],[st+sh-vh,.80],[ab-vh,.875],[ct-vh,.985],[ct-vh*.5,1]];
+  const vh=innerHeight,st=docTop(E.stations),sh=E.stations.offsetHeight,ab=docTop(E.about)+E.about.offsetHeight,mx=Math.max(1,D.documentElement.scrollHeight-vh);
+  anchors=[[0,0],[st,.20],[st+sh-vh,.80],[ab-vh,.875],[mx,1]];
   for(let i=1;i<anchors.length;i++)if(anchors[i][0]<=anchors[i-1][0])anchors[i][0]=anchors[i-1][0]+1;
-  rects={cards:CARDS.map(c=>c.getBoundingClientRect().top-14),about:aboutBox.getBoundingClientRect().top,contactDoc:ct,vh};
+  rects={cards:CARDS.map(c=>c.getBoundingClientRect().top-14),about:aboutBox.getBoundingClientRect().top,vh};
 }
 function progressAt(y){for(let i=1;i<anchors.length;i++){const [y0,p0]=anchors[i-1],[y1,p1]=anchors[i];if(y<=y1)return lerp(p0,p1,cl((y-y0)/(y1-y0)))}return 1}
 ScrollTrigger.addEventListener('refresh',measure);
@@ -396,11 +457,6 @@ function frame(){
   const p=cur;
   smx+=(mx-smx)*cl(dt*3);smy+=(my-smy)*cl(dt*3);
 
-  /* end of page: as #contact rises, the scene frees the space and fades */
-  const vh=rects.vh,contactTop=rects.contactDoc-scrollY;
-  const sceneOp=sm(vh*.12,vh*.42,contactTop);
-  setS(cv,'opacity',sceneOp<1?String(q3(sceneOp)):'');
-  if(sceneOp<.002)return;
 
   const u=sm(.008,.06,p)*(1-sm(.88,.92,p));
   const away=sm(.15,.23,p)*(1-sm(.78,.84,p));
@@ -456,7 +512,7 @@ function frame(){
   let lv=0,lt=bot;CARDS.forEach((L,k)=>{const v=sm(.6,1,focus[k]);if(v>lv){lv=v;lt=rects.cards[k]}});
   bot=lerp(bot,lt-18,lv);
   const aoV=sm(.80,.83,p)*(1-sm(.87,.89,p));if(aoV>0)bot=lerp(bot,rects.about-12,aoV);
-  if(contactTop<bot+24)bot=Math.max(top+120,contactTop-24);
+  const lo=sm(.972,.99,p);bot=lerp(bot,Hh-150,lo);
   const R=Math.max(120,bot-top),off=(Hh/2-(top+bot)/2);
   {const F=Math.pow(Math.max(1,1.25/cam.aspect),.85)*Math.max(1,(Hh*.62)/R*(lv>aoV?lv:aoV)+(1-Math.max(lv,aoV)));
    if(F>1.0001)c.pos=c.look.clone().add(c.pos.clone().sub(c.look).multiplyScalar(F))}
@@ -477,6 +533,7 @@ function frame(){
     setS(el,'pointerEvents',f>.5?'auto':'none');
     if(f>.05&&!lastShown[k]){lastShown[k]=true;scramble(titles[k])}if(f<.01)lastShown[k]=false});
   const ao=aoV;setS(aboutBox,'opacity',String(q3(ao)));setS(aboutBox,'transform','translateY('+q3((1-ao)*20)+'px)');setS(aboutBox,'pointerEvents',ao>.5?'auto':'none');
+  setS(links,'opacity',String(q3(lo)));if(links.inert!==(lo<.5))links.inert=lo<.5;
   if(ao>.3&&!aboutShown){aboutShown=true;scramble(aboutTitle)}if(ao<.01)aboutShown=false;
 }
 
