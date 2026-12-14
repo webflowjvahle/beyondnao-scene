@@ -1,11 +1,13 @@
-/*! beyondNAO 3D scene v1.3.0 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.4.0 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
  *  behind them and only shows, hides and animates what is already on the page.
  *  Without WebGL, or if anything fails, the plain Webflow page remains.
- *  Hooks: .scene (one section: .hero, #stations with [data-station] cards, #about),
- *  [data-bn=loader|pct|hud|hint|progress-bar|links|prev|next|side-prev|side-next|close],
- *  .scene-link (carousel items), #contact (becomes the "Get in touch" overlay via
- *  .section.is-overlay / .is-open). Shown elements get the combo class is-active.
+ *  Hooks: .main with the sections .hero, #stations ([data-station] cards), #about;
+ *  .scene-loader [data-bn=loader|pct]; .footer-bar (fixed over the scene in 3D) with
+ *  [data-bn=hint|progress|progress-bar|links|prev|next|side-prev|side-next] and
+ *  .scene-link items; #contact.contact-overlay with [data-bn=close].
+ *  Shown or opened elements get the combo class is-active. Carousel and overlay
+ *  also work without WebGL.
  *  Options on the <script> tag: data-music="https://…mp3" (wires [data-bn=sound]),
  *  ?no3d in the URL forces the fallback (for testing).
  */
@@ -65,21 +67,20 @@ const CSS=`
 .bn-mini{display:block;flex:none}
 .bn-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none;opacity:0}
 html.bn-3d .bn-canvas.on{opacity:1}
-html.bn-3d .main{position:relative;z-index:1}
-html.bn-3d .footer{display:none}
-html.bn-3d .scene{height:800vh}
-html.bn-3d .scene .hero{position:fixed;left:0;right:0;bottom:0;z-index:2;pointer-events:none}
-html.bn-3d .scene #stations,html.bn-3d .scene #about{height:0;min-height:0;padding:0;margin:0;overflow:visible}
+html.bn-3d .main{position:relative;z-index:1;height:800vh}
+html.bn-3d .hero{position:fixed;left:0;right:0;bottom:0;z-index:2;pointer-events:none}
+html.bn-3d #stations,html.bn-3d #about{height:0;min-height:0;padding:0;margin:0;overflow:visible}
 html.bn-3d [data-station]{position:fixed;left:50%;bottom:clamp(72px,10vh,96px);z-index:2;margin:0;width:min(68.75rem,calc(100vw - 2 * clamp(1.25rem,4vw,3.5rem)));opacity:0;transform:translate(-50%,14px);pointer-events:none;will-change:opacity,transform}
 html.bn-3d #about>*{position:fixed;left:0;right:0;bottom:150px;z-index:2;opacity:0;pointer-events:none;will-change:opacity,transform}
-html.bn-3d .cc-hero-title,html.bn-3d .cc-about-flow,html.bn-3d .cc-contact-flow{position:relative;isolation:isolate}
+html.bn-3d .cc-hero-title,html.bn-3d .cc-about-flow{position:relative;isolation:isolate}
 html.bn-3d .cc-hero-title::before,html.bn-3d .cc-about-flow::before{content:'';position:absolute;inset:-60px -90px;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(245,245,245,.96) 55%,rgba(245,245,245,.75) 75%,rgba(245,245,245,0) 100%)}
-#contact.is-overlay{padding-left:clamp(1.25rem,4vw,3.5rem);padding-right:clamp(1.25rem,4vw,3.5rem);-webkit-backdrop-filter:blur(4px)}
-#contact.is-overlay>:not(.contact-close){width:min(560px,100%);padding:0;margin:0}
-#contact.is-overlay h2{font-size:clamp(40px,4.6vw,80px);line-height:.98;letter-spacing:-.015em}
-#contact.is-overlay .cc-contact-flow>*{opacity:0;transform:translateY(8px);transition:opacity .5s ease,transform .5s ease}
-#contact.is-overlay.is-open .cc-contact-flow>*{opacity:1;transform:none}
-#contact.is-overlay a:focus-visible,.contact-close:focus-visible{outline:1.5px solid #fff;outline-offset:4px;border-radius:4px}
+html.bn-3d .footer-bar{position:fixed;left:0;right:0;bottom:0;pointer-events:none}
+html.bn-3d .footer-bar a{pointer-events:auto}
+.contact-overlay{-webkit-backdrop-filter:blur(4px)}
+.contact-overlay h2{color:#fff}
+.contact-overlay .cc-contact-flow>*{opacity:0;transform:translateY(8px);transition:opacity .5s ease,transform .5s ease}
+.contact-overlay.is-active .cc-contact-flow>*{opacity:1;transform:none}
+.contact-overlay a:focus-visible,.contact-close:focus-visible{outline:1.5px solid #fff;outline-offset:4px;border-radius:4px}
 .scene-links a:focus-visible,.scene-legal a:focus-visible{outline:1.5px solid #0F0E0D;outline-offset:4px;border-radius:4px}
 .scene-loader-icon{animation:bn-pulse 1.6s ease-in-out infinite}
 @keyframes bn-pulse{0%,100%{transform:scale(.92);opacity:.45}50%{transform:scale(1);opacity:1}}
@@ -111,17 +112,51 @@ function makeLoader(){
     raf=requestAnimationFrame(tick)})();
   return P}
 
+/* ---------- UI that works with and without WebGL: link carousel and contact overlay ---------- */
+const UI={links:null,scramble:null};
+function initUI(){
+/* end screen: link carousel ([data-bn=links] with .scene-link items, current = is-current) */
+const links=bn('links');
+const LK=links?[...links.querySelectorAll('.scene-link')]:[];
+let lk=Math.max(0,LK.findIndex(a=>a.classList.contains('is-current')));
+const sideP=links&&bn('side-prev',links),sideN=links&&bn('side-next',links);
+function drawLinks(){const n=LK.length;if(!n)return;LK.forEach((a,i)=>a.classList.toggle('is-current',i===lk));
+  const c=LK[lk];if(/^https?:/.test(c.getAttribute('href')||'')){c.target='_blank';c.rel='noopener'}
+  if(sideP)sideP.textContent=LK[(lk+n-1)%n].textContent.trim();if(sideN)sideN.textContent=LK[(lk+1)%n].textContent.trim()}
+[['prev',-1],['next',1]].forEach(([k,d])=>{const b=links&&bn(k,links);if(b)b.addEventListener('click',e=>{e.preventDefault();if(LK.length){lk=(lk+d+LK.length)%LK.length;drawLinks();LK[lk].focus({preventScroll:true})}})});
+drawLinks();
+/* contact overlay: the Webflow element #contact.contact-overlay, opened with the combo is-active */
+const C=qs('#contact');UI.links=links;if(!C)return;
+const closeBtn=bn('close',C);
+D.body.append(C);   // direct child of body, so inert on the rest of the page leaves it usable
+C.inert=true;
+let gtOpen=false,gtFrom=null;
+[...C.querySelectorAll('.cc-contact-flow>*')].forEach((el,i)=>el.style.transitionDelay=(.12+i*.06)+'s');
+function gtSet(o){if(o===gtOpen)return;gtOpen=o;
+  [...D.body.children].forEach(el=>{if(el!==C&&el.tagName!=='SCRIPT'&&el.tagName!=='STYLE')el.inert=o});
+  C.inert=!o;C.classList.toggle('is-active',o);D.body.classList.toggle('bn-gtopen',o);
+  if(o){gtFrom=D.activeElement;setTimeout(()=>(closeBtn||C).focus({preventScroll:true}),60);if(UI.scramble)UI.scramble(C.querySelector('h2'))}
+  else if(gtFrom&&gtFrom.focus)gtFrom.focus({preventScroll:true})}
+if(closeBtn)closeBtn.addEventListener('click',e=>{e.preventDefault();gtSet(false)});
+C.addEventListener('click',e=>{if(e.target===C)gtSet(false)});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&gtOpen)gtSet(false)});
+/* "Get in touch" links (carousel item #contact, nav mailto) open the overlay instead of the mail app */
+D.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a');if(!a||C.contains(a))return;
+  const h=a.getAttribute('href')||'';if(h==='#contact'||(/^mailto:/i.test(h)&&/get in touch/i.test(a.textContent))){e.preventDefault();gtSet(true)}},true);
+}
+
 function boot(){
   if(window.__bnBooted)return;window.__bnBooted=1;
   const st=D.createElement('style');st.id='bn-scene-css';st.textContent=CSS;D.head.appendChild(st);
+  try{initUI()}catch(e){console.warn('[beyondNAO] UI:',e)}
   const cards=['clients','advisors','partners'].map(k=>qs('[data-station="'+k+'"]'));
   cards.forEach((c,i)=>{const n=c&&c.querySelector('.cc-station-num');if(n&&!n.querySelector('svg'))n.insertAdjacentHTML('afterbegin',mini(i))});
-  const els={scene:qs('.scene'),hero:qs('.scene .hero'),stations:qs('#stations'),about:qs('#about'),contact:qs('#contact')};
+  const els={scene:qs('.main'),hero:qs('.hero'),stations:qs('#stations'),about:qs('#about')};
   if(NO3D||!webglOK()||cards.some(c=>!c)||Object.values(els).some(e=>!e))return;   // fallback: plain Webflow page
   const L=makeLoader();
   const bail=e=>{HTML.classList.remove('bn-3d');L.kill();
-    D.querySelectorAll('[data-bn=hud],[data-bn=close],[data-bn=sound]').forEach(el=>el.classList.remove('is-active'));
-    els.contact.classList.remove('is-overlay','is-open');els.contact.inert=false;const c=qs('.bn-canvas');if(c)c.remove();
+    D.querySelectorAll('[data-bn=hint],[data-bn=progress],[data-bn=sound]').forEach(el=>el.classList.remove('is-active'));
+    const lk=bn('links');if(lk){lk.style.opacity='';lk.inert=false}const c=qs('.bn-canvas');if(c)c.remove();
     console.warn('[beyondNAO] 3D scene off:',e)};
   const guard=setTimeout(()=>bail('timeout'),12000);   // never keep the page behind the loader
   (async()=>{try{
@@ -137,7 +172,7 @@ function boot(){
     api.playIntro();
   }catch(e){clearTimeout(guard);bail(e)}})();
 }
-if(D.body&&qs('#contact'))boot();else ready(boot);
+if(D.body&&qs('.footer-bar, #contact'))boot();else ready(boot);
 
 /* ================================================================================== */
 function start(E,CARDS){
@@ -149,37 +184,8 @@ const rmq=matchMedia('(prefers-reduced-motion: reduce)');let reduce=rmq.matches;
 
 /* ---------- DOM: canvas; the HUD and end-screen elements already exist in Webflow ---------- */
 const cv=D.createElement('canvas');cv.className='bn-canvas';cv.setAttribute('aria-hidden','true');D.body.prepend(cv);
-const hud=bn('hud')||D.createElement('div');hud.classList.add('is-active');
-const hint=bn('hint',hud),pfill=bn('progress-bar',hud);
-/* end screen: link carousel ([data-bn=links] with .scene-link items, current = is-current) */
-const links=bn('links',hud);
-const LK=links?[...links.querySelectorAll('.scene-link')]:[];
-let lk=Math.max(0,LK.findIndex(a=>a.classList.contains('is-current')));
-const sideP=links&&bn('side-prev',links),sideN=links&&bn('side-next',links);
-function drawLinks(){const n=LK.length;if(!n)return;LK.forEach((a,i)=>a.classList.toggle('is-current',i===lk));
-  const c=LK[lk];if(/^https?:/.test(c.getAttribute('href')||'')){c.target='_blank';c.rel='noopener'}
-  if(sideP)sideP.textContent=LK[(lk+n-1)%n].textContent.trim();if(sideN)sideN.textContent=LK[(lk+1)%n].textContent.trim()}
-[['prev',-1],['next',1]].forEach(([k,d])=>{const b=links&&bn(k,links);if(b)b.addEventListener('click',e=>{e.preventDefault();if(LK.length){lk=(lk+d+LK.length)%LK.length;drawLinks();LK[lk].focus({preventScroll:true})}})});
-drawLinks();
-/* contact overlay: the Webflow #contact section, shown as a dialog (.section.is-overlay / .is-open) */
-const closeBtn=bn('close',E.contact);
-if(closeBtn)closeBtn.classList.add('is-active');
-D.body.append(E.contact);   // out of .main's stacking context, so the overlay covers nav and HUD
-E.contact.classList.add('is-overlay');
-E.contact.setAttribute('role','dialog');E.contact.setAttribute('aria-modal','true');E.contact.setAttribute('aria-label','Get in touch');E.contact.inert=true;
-let gtOpen=false,gtFrom=null;
-[...E.contact.querySelectorAll('.cc-contact-flow>*')].forEach((el,i)=>el.style.transitionDelay=(.12+i*.06)+'s');
-function gtSet(o){if(o===gtOpen)return;gtOpen=o;
-  [...D.body.children].forEach(el=>{if(el!==E.contact&&el.tagName!=='SCRIPT'&&el.tagName!=='STYLE')el.inert=o});
-  E.contact.inert=!o;E.contact.classList.toggle('is-open',o);D.body.classList.toggle('bn-gtopen',o);
-  if(o){gtFrom=D.activeElement;setTimeout(()=>(closeBtn||E.contact).focus({preventScroll:true}),60);scramble(E.contact.querySelector('h2'))}
-  else if(gtFrom&&gtFrom.focus)gtFrom.focus({preventScroll:true})}
-if(closeBtn)closeBtn.addEventListener('click',e=>{e.preventDefault();gtSet(false)});
-E.contact.addEventListener('click',e=>{if(e.target===E.contact)gtSet(false)});
-addEventListener('keydown',e=>{if(e.key==='Escape'&&gtOpen)gtSet(false)});
-/* "Get in touch" links (carousel item #contact, nav mailto) open the overlay instead of the mail app */
-D.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a');if(!a||E.contact.contains(a))return;
-  const h=a.getAttribute('href')||'';if(h==='#contact'||(/^mailto:/i.test(h)&&/get in touch/i.test(a.textContent))){e.preventDefault();gtSet(true)}},true);
+const hint=bn('hint'),prog=bn('progress'),pfill=bn('progress-bar'),links=UI.links;
+[hint,prog].forEach(el=>el&&el.classList.add('is-active'));
 const aboutBox=E.about.firstElementChild;
 const heroBox=E.hero.firstElementChild;
 const titles=CARDS.map(c=>c.querySelector('h2,h3'));
@@ -388,8 +394,8 @@ function camAt(p,t){
   return blend(at(.885,t),FRONT,sm(.885,.928,p));
 }
 
-/* ---------- scroll: native scroll over the one .scene section, mapped onto the scene's 0..1 progress ----------
-   Timing in viewport heights from the top of the section (section = 800vh, 700vh of scroll). */
+/* ---------- scroll: native scroll over .main (800vh in 3D mode), mapped onto the scene's 0..1 progress ----------
+   Timing in viewport heights from the top of main (700vh of scroll). */
 const SEG=[[0,0],[1,.20],[4,.80],[5.2,.875],[7,1]];
 let anchors=[[0,0],[1,1]],target=0,cur=0;
 const docTop=el=>el.getBoundingClientRect().top+scrollY;
@@ -417,6 +423,7 @@ function scramble(el,ms=700){if(!el||reduce)return;const txt=el.dataset.bnTxt||(
   (function f(){const k=Math.min(1,(performance.now()-t0)/ms);let o='';
     for(let i=0;i<txt.length;i++){const c=txt[i];o+=(c===' '||i<k*txt.length)?c:GLY[(Math.random()*GLY.length)|0]}
     el.textContent=k<1?o:txt;if(k<1)el._sr=requestAnimationFrame(f)})()}
+UI.scramble=scramble;
 
 /* ---------- sound (only with data-music on the script tag) ---------- */
 if(MUSIC){let on=false,fr=0;const music=new Audio(MUSIC);music.loop=true;music.preload='none';music.volume=0;
