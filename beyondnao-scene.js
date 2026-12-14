@@ -1,4 +1,4 @@
-/*! beyondNAO 3D scene v1.7.5 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.7.6 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
  *  behind them and only shows, hides and animates what is already on the page.
  *  Without WebGL, or if anything fails, the plain Webflow page remains.
@@ -558,7 +558,8 @@ function frame(){
   const aoV=sm(.80,.83,p)*(1-sm(.87,.89,p));if(aoV>0)bot=lerp(bot,rects.about-12,aoV);
   const lo=sm(.972,.99,p);
   const R=Math.max(120,bot-top),off=(Hh/2-(top+bot)/2);
-  {const F=Math.pow(Math.max(1,1.25/cam.aspect),.85)*Math.max(1,(Hh*.62)/R*(lv>aoV?lv:aoV)+(1-Math.max(lv,aoV)));
+  {/* zoom out only as far as the tighter limit needs: width (portrait) or free height above the text; max instead of product keeps the pyramids large on phones */
+   const F=Math.max(Math.pow(Math.max(1,1.25/cam.aspect),.5),(Hh*(cam.aspect<1?.5:.62))/R*(lv>aoV?lv:aoV)+(1-Math.max(lv,aoV)));
    if(F>1.0001)c.pos=c.look.clone().add(c.pos.clone().sub(c.look).multiplyScalar(F))}
   cam.setViewOffset(W,Hh,0,off,W,Hh);
   {const d=c.pos.distanceTo(c.look);scene.fog.near=Math.max(30,d*1.5);scene.fog.far=scene.fog.near+60}
