@@ -1,4 +1,4 @@
-/*! beyondNAO 3D scene v1.7.0 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.7.1 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
  *  behind them and only shows, hides and animates what is already on the page.
  *  Without WebGL, or if anything fails, the plain Webflow page remains.
@@ -168,7 +168,7 @@ function boot(){
     if(!window.gsap)await loadScript(CDN.gsap);
     if(!window.ScrollTrigger)await loadScript(CDN.st);
     gsap.registerPlugin(ScrollTrigger);
-    const api=start(els,cards);
+    const api=await start(els,cards);
     clearTimeout(guard);
     await L.finish();
     /* loader fades out (0.8s) while the logo intro starts, as in the prototype */
@@ -179,7 +179,8 @@ function boot(){
 if(D.body&&qs('.footer-bar, #contact'))boot();else ready(boot);
 
 /* ================================================================================== */
-function start(E,CARDS){
+async function start(E,CARDS){
+const yieldTask=()=>new Promise(r=>setTimeout(r,0));   // split the scene build into short tasks (no long main-thread block)
 const THREE=window.THREE;
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const VA=a=>V(a[0],a[1],a[2]);
@@ -237,6 +238,7 @@ function capsule(r,ya,yb,m){const len=Math.max(ya-yb,.0001);const mesh=new THREE
 const iconBars=BARS.map(([bx,y1,y2,k1,k2],i)=>{const h=new THREE.Group();h.position.set(X(bx),YB,0);
   const t=capsule((i===4?2.00988:1.76615)/2,Y(y1)-YB,Y(y2)-YB,iconMat),k=capsule(3.97384/2,Y(k1)-YB,Y(k2)-YB,iconMat);h.add(t,k);icon.add(h);return {h,d:Math.abs(i-4)}});
 
+await yieldTask();
 /* ---------- pyramid: three corner pieces (Clients left, Advisors back, Partners right) ---------- */
 const PL=VA(pL),PRt=VA(pR),PBk=VA(pK),PA=VA(pA);
 const md=(a,b)=>a.clone().add(b).multiplyScalar(.5);
@@ -279,6 +281,7 @@ const bundles=[
 bundles.forEach(B=>{const v=[PL,PBk,PRt][B.k];B.out=V(v.x,0,v.z).normalize()});
 const wholeWire=wire([PL,PRt,PBk,PA],V(0,(PB*3+PT)/4,0),1.28,null);wholeWire.g.position.set(0,(PB*3+PT)/4,0);pyr.add(wholeWire.g);
 
+await yieldTask();
 /* ---------- floor shadow ---------- */
 const shadowPlane=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.ShadowMaterial({opacity:.05,depthWrite:false}));
 shadowPlane.rotation.x=-Math.PI/2;shadowPlane.position.y=FY;shadowPlane.receiveShadow=true;scene.add(shadowPlane);
@@ -296,7 +299,7 @@ function sampleMeshes(meshes,n){
     const [A,B,C]=tris[lo];let u=Math.random(),v=Math.random();if(u+v>1){u=1-u;v=1-v}
     out[i*3]=A.x+(B.x-A.x)*u+(C.x-A.x)*v;out[i*3+1]=A.y+(B.y-A.y)*u+(C.y-A.y)*v;out[i*3+2]=A.z+(B.z-A.z)*u+(C.z-A.z)*v}
   return out}
-const PN=mob?2600:5200;
+const PN=mob?1600:5200;
 const pgeo=new THREE.BufferGeometry();
 {const del=new Float32Array(PN),ph=new Float32Array(PN);for(let i=0;i<PN;i++){del[i]=Math.random()*.45;ph[i]=Math.random()*6.283}
  pgeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(PN*3),3));pgeo.setAttribute('aTgt',new THREE.BufferAttribute(new Float32Array(PN*3),3));
@@ -326,11 +329,12 @@ function prepParticles(){
   logo.scale.setScalar(save[2]);logo.position.set(save[3],save[4],0);iconBars.forEach((b,i)=>b.h.scale.y=save[5][i]);root.rotation.copy(save[6]);root.scale.setScalar(save[7]);
 }
 
+await yieldTask();
 /* ---------- hover rings ---------- */
 const rings=[0,1,2].map(()=>{const m=new THREE.Mesh(new THREE.RingGeometry(.996,1,160),new THREE.MeshBasicMaterial({color:0x0F0E0D,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=FY+.004;m.visible=false;scene.add(m);return m});
 
 /* ---------- dust (GPU) ---------- */
-const DN=mob?350:800;
+const DN=mob?220:800;
 {const p=new Float32Array(DN*3),sp=new Float32Array(DN),ph=new Float32Array(DN);
  for(let i=0;i<DN;i++){p[i*3]=(Math.random()-.5)*40;p[i*3+1]=Math.random()*12;p[i*3+2]=(Math.random()-.5)*40;sp[i]=.06+Math.random()*.2;ph[i]=i}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('aSp',new THREE.BufferAttribute(sp,1));g.setAttribute('aPh',new THREE.BufferAttribute(ph,1));
@@ -365,6 +369,7 @@ function buildLand(){const W=innerWidth,Hh=innerHeight+40;let sd=23;const rnd=()
   landGeo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));landGeo.setAttribute('aS',new THREE.Float32BufferAttribute(Sz,1));landGeo.setAttribute('aPh',new THREE.Float32BufferAttribute(F,1));landGeo.setAttribute('aD',new THREE.Float32BufferAttribute(Dp,1));
   landMat.uniforms.uRes.value.set(W,innerHeight);landMat.uniforms.uDpr.value=renderer.getPixelRatio()}
 
+await yieldTask();
 /* ---------- camera ---------- */
 const DEG=Math.PI/180;
 const FOC=[[.25,.44],[.48,.60],[.64,.76]];
@@ -575,13 +580,14 @@ function frame(){
 function tick(){frame()}
 
 /* ---------- warm-up: compile every shader before it is needed, prepare particles while idle ---------- */
-resize();buildLand();
+await yieldTask();
+resize();await yieldTask();buildLand();
 function warmUp(){try{parts.visible=true;rings.forEach(r=>r.visible=true);renderer.compile(scene,cam);renderer.compile(bgScene,cam);parts.visible=false;rings.forEach(r=>r.visible=false)}catch(e){}
   (window.requestIdleCallback||(f=>setTimeout(f,400)))(()=>prepParticles(),{timeout:2500})}
 
 HTML.classList.add('bn-3d');
 toTop();ScrollTrigger.refresh();measure();target=cur=progressAt(scrollY);
-warmUp();
+await yieldTask();warmUp();await yieldTask();
 gsap.ticker.add(tick);
 cv.classList.add('on');
 window.__bn={get p(){return cur},get ready(){return partsReady},prepParticles};
