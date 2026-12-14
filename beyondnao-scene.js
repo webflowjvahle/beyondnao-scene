@@ -81,9 +81,8 @@ html.bn-3d .footer-bar a,html.bn-3d .footer-bar button,html.bn-3d .footer-bar .s
 .contact-overlay .cc-contact-flow>*{opacity:0;transform:translateY(8px);transition:opacity .5s ease,transform .5s ease}
 .contact-overlay.is-active .cc-contact-flow>*{opacity:1;transform:none}
 .contact-overlay a:focus-visible,.contact-close:focus-visible{outline:1.5px solid #fff;outline-offset:4px;border-radius:4px}
-.scene-arrow-btn:focus,.scene-arrow-btn:focus-visible{outline:none}
 html.bn-3d .hero .text-eyebrow{position:relative;z-index:1}
-.scene-links a:focus-visible,.scene-legal a:focus-visible{outline:1.5px solid #0F0E0D;outline-offset:4px;border-radius:4px}
+.scene-links a:focus-visible,.scene-links button:focus-visible,.scene-legal a:focus-visible{outline:1.5px solid #0F0E0D;outline-offset:4px;border-radius:4px}
 .scene-loader-icon{animation:bn-pulse 1.6s ease-in-out infinite}
 @keyframes bn-pulse{0%,100%{transform:scale(.92);opacity:.45}50%{transform:scale(1);opacity:1}}
 @keyframes bn-ca{0%{text-shadow:-3px 0 rgba(255,40,40,.45),3px 0 rgba(40,90,255,.45)}100%{text-shadow:0 0 rgba(255,40,40,0),0 0 rgba(40,90,255,0)}}
