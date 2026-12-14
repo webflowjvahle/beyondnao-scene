@@ -1,4 +1,4 @@
-/*! beyondNAO 3D scene v1.7.4 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.7.5 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
  *  behind them and only shows, hides and animates what is already on the page.
  *  Without WebGL, or if anything fails, the plain Webflow page remains.
@@ -63,34 +63,34 @@ function mini(k){
 
 /* ---------- styles (everything that changes layout is scoped to html.bn-3d) ---------- */
 const CSS=`
-.text-wrap.cc-station-num{display:flex;align-items:center;gap:14px}
+.text-wrap.cc-station-num{display:flex;align-items:center;gap:0.875rem}
 .bn-mini{display:block;flex:none}
 .bn-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none;opacity:0}
 html.bn-3d .bn-canvas.on{opacity:1}
 html.bn-3d .main{position:relative;z-index:1;height:800vh}
 html.bn-3d .hero{position:fixed;left:0;right:0;bottom:0;z-index:2;pointer-events:none}
 html.bn-3d #stations,html.bn-3d #about{height:0;min-height:0;padding:0;margin:0;overflow:visible}
-html.bn-3d [data-station]{position:fixed;left:50%;bottom:clamp(72px,10vh,96px);z-index:2;margin:0;width:min(68.75rem,calc(100vw - 2 * clamp(1.25rem,4vw,3.5rem)));opacity:0;transform:translate(-50%,14px);pointer-events:none;will-change:opacity,transform}
-html.bn-3d #about>*{position:fixed;left:0;right:0;bottom:150px;padding-top:0!important;padding-bottom:0!important;z-index:2;opacity:0;pointer-events:none;will-change:opacity,transform}
+html.bn-3d [data-station]{position:fixed;left:50%;bottom:clamp(4.5rem,10vh,6rem);z-index:2;margin:0;width:min(68.75rem,calc(100vw - 2 * clamp(1.25rem,4vw,3.5rem)));opacity:0;transform:translate(-50%,0.875rem);pointer-events:none;will-change:opacity,transform}
+html.bn-3d #about>*{position:fixed;left:0;right:0;bottom:9.375rem;padding-top:0!important;padding-bottom:0!important;z-index:2;opacity:0;pointer-events:none;will-change:opacity,transform}
 html.bn-3d .cc-hero-title,html.bn-3d .cc-about-flow{position:relative;isolation:isolate}
-html.bn-3d .cc-hero-title::before,html.bn-3d .cc-about-flow::before{content:'';position:absolute;inset:-60px -90px;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(245,245,245,.96) 55%,rgba(245,245,245,.75) 75%,rgba(245,245,245,0) 100%)}
+html.bn-3d .cc-hero-title::before,html.bn-3d .cc-about-flow::before{content:'';position:absolute;inset:-3.75rem -5.625rem;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(245,245,245,.96) 55%,rgba(245,245,245,.75) 75%,rgba(245,245,245,0) 100%)}
 html.bn-3d .footer-bar{position:fixed;left:0;right:0;bottom:0;pointer-events:none}
 html.bn-3d .footer-bar a,html.bn-3d .footer-bar button,html.bn-3d .footer-bar .scene-links{pointer-events:auto}
-.contact-overlay{-webkit-backdrop-filter:blur(4px)}
+.contact-overlay{-webkit-backdrop-filter:blur(0.25rem)}
 .contact-overlay h2{color:#fff}
-.contact-overlay .cc-contact-flow>*{opacity:0;transform:translateY(8px);transition:opacity .5s ease,transform .5s ease}
+.contact-overlay .cc-contact-flow>*{opacity:0;transform:translateY(0.5rem);transition:opacity .5s ease,transform .5s ease}
 .contact-overlay.is-active .cc-contact-flow>*{opacity:1;transform:none}
-.contact-overlay a:focus-visible,.contact-close:focus-visible{outline:1.5px solid #fff;outline-offset:4px;border-radius:4px}
+.contact-overlay a:focus-visible,.contact-close:focus-visible{outline:0.09375rem solid #fff;outline-offset:0.25rem;border-radius:0.25rem}
 html.bn-3d .hero .text-eyebrow{position:relative;z-index:1}
-.scene-links a:focus-visible,.scene-links button:focus-visible,.scene-legal a:focus-visible{outline:1.5px solid #0F0E0D;outline-offset:4px;border-radius:4px}
+.scene-links a:focus-visible,.scene-links button:focus-visible,.scene-legal a:focus-visible{outline:0.09375rem solid #0F0E0D;outline-offset:0.25rem;border-radius:0.25rem}
 .scene-loader-icon{animation:bn-pulse 1.6s ease-in-out infinite}
 @keyframes bn-pulse{0%,100%{transform:scale(.92);opacity:.45}50%{transform:scale(1);opacity:1}}
-@keyframes bn-ca{0%{text-shadow:-3px 0 rgba(255,40,40,.45),3px 0 rgba(40,90,255,.45)}100%{text-shadow:0 0 rgba(255,40,40,0),0 0 rgba(40,90,255,0)}}
+@keyframes bn-ca{0%{text-shadow:-0.1875rem 0 rgba(255,40,40,.45),0.1875rem 0 rgba(40,90,255,.45)}100%{text-shadow:0 0 rgba(255,40,40,0),0 0 rgba(40,90,255,0)}}
 .bn-ca{animation:bn-ca .8s ease-out}
 @media (max-width:819px){html.bn-3d .main{height:1400vh}}
 @media (max-width:767px){
-  html.bn-3d [data-station]{bottom:60px}
-  html.bn-3d #about>*{bottom:112px}
+  html.bn-3d [data-station]{bottom:3.75rem}
+  html.bn-3d #about>*{bottom:7rem}
 }
 @media (prefers-reduced-motion:reduce){.bn-canvas{transition:none}.bn-ca{animation:none}.scene-loader-icon{animation:none}}
 `;
