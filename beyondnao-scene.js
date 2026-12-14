@@ -1,11 +1,12 @@
-/*! beyondNAO 3D scene v1.2.0 · Three.js r149 + GSAP ScrollTrigger · native scroll
- *  The page content stays normal Webflow markup. This script only adds a fixed WebGL
- *  scene behind it and, while the scene runs, turns the station cards and the About
- *  block into scroll-driven overlays (class html.bn-3d). Without WebGL, or if anything
- *  fails, nothing changes and the plain Webflow page remains.
- *  Hooks: .hero, #stations, [data-station] (3 cards), #about, #contact (becomes the
- *  "Get in touch" overlay; its links feed the end carousel), .footer (legal links)
- *  Options on the <script> tag: data-music="https://…mp3" (shows the sound switch),
+/*! beyondNAO 3D scene v1.3.0 · Three.js r149 + GSAP ScrollTrigger · native scroll
+ *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
+ *  behind them and only shows, hides and animates what is already on the page.
+ *  Without WebGL, or if anything fails, the plain Webflow page remains.
+ *  Hooks: .scene (one section: .hero, #stations with [data-station] cards, #about),
+ *  [data-bn=loader|pct|hud|hint|progress-bar|links|prev|next|side-prev|side-next|close],
+ *  .scene-link (carousel items), #contact (becomes the "Get in touch" overlay via
+ *  .section.is-overlay / .is-open). Shown elements get the combo class is-active.
+ *  Options on the <script> tag: data-music="https://…mp3" (wires [data-bn=sound]),
  *  ?no3d in the URL forces the fallback (for testing).
  */
 (function(){
@@ -22,6 +23,7 @@ const sm=(a,b,v)=>{const t=cl((v-a)/(b-a));return t*t*(3-2*t)};
 const lerp=(a,b,t)=>a+(b-a)*t;
 const hb=u=>{u=cl(u);return u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2};
 const qs=s=>D.querySelector(s);
+const bn=(k,r)=>(r||D).querySelector('[data-bn="'+k+'"]');
 
 /* ---------- geometry constants of the logo icon (shared by the mini icons and the scene) ---------- */
 const BARS=[[1.987,31.578,95.006,90.723,95.006],[14.387,14.773,105.513,75.469,105.515],[26.788,6.416,113.871,50.838,113.727],[39.189,4.111,116.175,26.211,116.175],[51.589,1.582,118.703,1.986,118.703],[63.99,4.111,116.175,26.211,118.501],[76.389,6.416,113.871,50.838,113.87],[88.79,14.773,105.513,75.469,105.463],[101.19,31.578,95.006,90.723,95.006]];
@@ -59,66 +61,35 @@ function mini(k){
 
 /* ---------- styles (everything that changes layout is scoped to html.bn-3d) ---------- */
 const CSS=`
-.bn-mini{display:block;flex:none}
 .text-wrap.cc-station-num{display:flex;align-items:center;gap:14px}
+.bn-mini{display:block;flex:none}
 .bn-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none;opacity:0}
 html.bn-3d .bn-canvas.on{opacity:1}
 html.bn-3d .main{position:relative;z-index:1}
 html.bn-3d .footer{display:none}
-html.bn-3d #contact{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:96px clamp(1.25rem,4vw,3.5rem);margin:0;background:rgba(16,16,17,.66);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);opacity:0;visibility:hidden;transition:opacity .55s ease,visibility 0s .55s;color:rgba(255,255,255,.8)}
-html.bn-3d #contact.bn-on{opacity:1;visibility:visible;transition:opacity .55s ease,visibility 0s}
-html.bn-3d #contact>:not(.bn-close){width:min(560px,100%);padding:0;margin:0}
-html.bn-3d #contact h2,html.bn-3d #contact a{color:#fff}
-html.bn-3d #contact h2{font-size:clamp(40px,4.6vw,80px);line-height:.98;letter-spacing:-.015em}
-html.bn-3d #contact .cc-eyebrow-muted{color:rgba(255,255,255,.45)}
-html.bn-3d #contact .cc-contact-flow::before{display:none}
-html.bn-3d #contact .cc-contact-flow>*{opacity:0;transform:translateY(8px);transition:opacity .5s ease,transform .5s ease}
-html.bn-3d #contact.bn-on .cc-contact-flow>*{opacity:1;transform:none}
-html.bn-3d #contact .bn-close:focus-visible{outline:1.5px solid #fff;outline-offset:4px}
-html.bn-3d #contact a:focus-visible{outline:1.5px solid #fff;outline-offset:4px;border-radius:4px}
-.bn-close,html.bn-3d #contact .bn-close{all:unset;position:fixed;top:20px;right:clamp(1.25rem,4vw,3.5rem);cursor:pointer;background:#D4D4D1;color:#0F0E0D;border-radius:4px;padding:8px 14px;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:14px;font-weight:500;line-height:normal;transition:background .25s}
-.bn-close:hover,html.bn-3d #contact .bn-close:hover{background:#E6E6E3}
-.bn-hud.bn-links{left:50%;bottom:66px;transform:translateX(-50%);align-items:center;gap:clamp(14px,2vw,28px);opacity:0;font-family:'Forum',Georgia,serif;font-size:20px;letter-spacing:0;text-transform:none}
-.bn-links .bn-arr{all:unset;pointer-events:auto;cursor:pointer;opacity:.45;display:flex;padding:14px 10px;transition:opacity .2s}
-.bn-links .bn-arr:hover{opacity:1}
-.bn-links .bn-side{opacity:.38;min-width:96px;text-align:center}
-.bn-links .bn-cur{pointer-events:auto;position:relative;color:#0F0E0D;text-decoration:none;padding:10px 22px;min-width:120px;text-align:center;white-space:nowrap}
-.bn-links .bn-c{position:absolute;width:7px;height:7px;border:0 solid #0F0E0D}
-.bn-links .tl{left:0;top:0;border-left-width:1px;border-top-width:1px}.bn-links .tr{right:0;top:0;border-right-width:1px;border-top-width:1px}
-.bn-links .bl{left:0;bottom:0;border-left-width:1px;border-bottom-width:1px}.bn-links .br{right:0;bottom:0;border-right-width:1px;border-bottom-width:1px}
-.bn-links .bn-arr:focus-visible,.bn-links .bn-cur:focus-visible,.bn-br a:focus-visible{outline:1.5px solid #0F0E0D;outline-offset:4px;border-radius:4px}
-.bn-br{right:clamp(1.25rem,4vw,3.5rem);bottom:24px;gap:18px}
-.bn-br a{pointer-events:auto;color:#0F0E0D;opacity:.35;text-decoration:none;transition:opacity .25s}
-.bn-br a:hover{opacity:.8}
-html.bn-3d #stations{height:400vh;padding-top:0;padding-bottom:0}
+html.bn-3d .scene{height:800vh}
+html.bn-3d .scene .hero{position:fixed;left:0;right:0;bottom:0;z-index:2;pointer-events:none}
+html.bn-3d .scene #stations,html.bn-3d .scene #about{height:0;min-height:0;padding:0;margin:0;overflow:visible}
 html.bn-3d [data-station]{position:fixed;left:50%;bottom:clamp(72px,10vh,96px);z-index:2;margin:0;width:min(68.75rem,calc(100vw - 2 * clamp(1.25rem,4vw,3.5rem)));opacity:0;transform:translate(-50%,14px);pointer-events:none;will-change:opacity,transform}
-html.bn-3d #about{height:120vh;padding-top:0;padding-bottom:0}
 html.bn-3d #about>*{position:fixed;left:0;right:0;bottom:150px;z-index:2;opacity:0;pointer-events:none;will-change:opacity,transform}
-html.bn-3d .bn-spacer{height:180vh}
 html.bn-3d .cc-hero-title,html.bn-3d .cc-about-flow,html.bn-3d .cc-contact-flow{position:relative;isolation:isolate}
-html.bn-3d .cc-hero-title::before,html.bn-3d .cc-about-flow::before,html.bn-3d .cc-contact-flow::before{content:'';position:absolute;inset:-60px -90px;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(245,245,245,.96) 55%,rgba(245,245,245,.75) 75%,rgba(245,245,245,0) 100%)}
-.bn-hud{position:fixed;z-index:3;pointer-events:none;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:11.5px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;line-height:1.5;color:#0F0E0D;display:none}
-html.bn-3d .bn-hud{display:flex}
-.bn-bl{left:clamp(1.25rem,4vw,3.5rem);bottom:24px;flex-direction:column;gap:10px}
-.bn-bl button{all:unset;pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:8px;padding:12px 0;margin:-12px 0}
-.bn-bl button:focus-visible{outline:1.5px solid #0F0E0D;outline-offset:4px;border-radius:4px}
-.bn-pbar{left:50%;bottom:30px;transform:translateX(-50%);width:min(320px,40vw);height:1px;background:rgba(15,14,13,.15)}
-.bn-pbar i{position:absolute;left:0;top:0;bottom:0;width:100%;background:#0F0E0D;transform-origin:0 50%;transform:scaleX(0)}
+html.bn-3d .cc-hero-title::before,html.bn-3d .cc-about-flow::before{content:'';position:absolute;inset:-60px -90px;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(245,245,245,.96) 55%,rgba(245,245,245,.75) 75%,rgba(245,245,245,0) 100%)}
+#contact.is-overlay{padding-left:clamp(1.25rem,4vw,3.5rem);padding-right:clamp(1.25rem,4vw,3.5rem);-webkit-backdrop-filter:blur(4px)}
+#contact.is-overlay>:not(.contact-close){width:min(560px,100%);padding:0;margin:0}
+#contact.is-overlay h2{font-size:clamp(40px,4.6vw,80px);line-height:.98;letter-spacing:-.015em}
+#contact.is-overlay .cc-contact-flow>*{opacity:0;transform:translateY(8px);transition:opacity .5s ease,transform .5s ease}
+#contact.is-overlay.is-open .cc-contact-flow>*{opacity:1;transform:none}
+#contact.is-overlay a:focus-visible,.contact-close:focus-visible{outline:1.5px solid #fff;outline-offset:4px;border-radius:4px}
+.scene-links a:focus-visible,.scene-legal a:focus-visible{outline:1.5px solid #0F0E0D;outline-offset:4px;border-radius:4px}
+.scene-loader-icon{animation:bn-pulse 1.6s ease-in-out infinite}
+@keyframes bn-pulse{0%,100%{transform:scale(.92);opacity:.45}50%{transform:scale(1);opacity:1}}
 @keyframes bn-ca{0%{text-shadow:-3px 0 rgba(255,40,40,.45),3px 0 rgba(40,90,255,.45)}100%{text-shadow:0 0 rgba(255,40,40,0),0 0 rgba(40,90,255,0)}}
 .bn-ca{animation:bn-ca .8s ease-out}
-@media (max-width:820px){
+@media (max-width:767px){
   html.bn-3d [data-station]{bottom:60px}
   html.bn-3d #about>*{bottom:112px}
-  .bn-pbar{width:22vw}
-  .bn-links .bn-side{display:none}
-  .bn-br a{padding:12px 0;margin:-12px 0}
 }
-#bn-loader{position:fixed;inset:0;z-index:2147483000;background:#F5F5F5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px}
-#bn-loader svg{animation:bn-pulse 1.6s ease-in-out infinite}
-@keyframes bn-pulse{0%,100%{transform:scale(.92);opacity:.45}50%{transform:scale(1);opacity:1}}
-#bn-loader .bn-mono{display:flex;gap:18px;color:#6B6A65;font-family:'DM Sans',Helvetica,Arial,sans-serif;font-size:11.5px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;line-height:1.5}
-#bn-loader b{font-weight:500;color:#0F0E0D;min-width:4ch;text-align:right}
-@media (prefers-reduced-motion:reduce){.bn-canvas{transition:none}.bn-ca{animation:none}#bn-loader svg{animation:none}}
+@media (prefers-reduced-motion:reduce){.bn-canvas{transition:none}.bn-ca{animation:none}.scene-loader-icon{animation:none}}
 `;
 
 /* ---------- boot ---------- */
@@ -127,17 +98,15 @@ function loadScript(src){return new Promise((res,rej)=>{const s=D.createElement(
 function webglOK(){try{const c=D.createElement('canvas');const g=c.getContext('webgl2')||c.getContext('webgl');if(!g)return false;const x=g.getExtension('WEBGL_lose_context');if(x)x.loseContext();return true}catch(e){return false}}
 function ready(fn){D.readyState==='loading'?D.addEventListener('DOMContentLoaded',fn,{once:true}):fn()}
 
-/* loader: same as the prototype (pulsing pyramid, "Loading n%"), shown from the moment the script runs */
+/* loader: the Webflow element [data-bn=loader] ("Loading n%"), shown from the moment the script runs */
 function makeLoader(){
-  const el=D.createElement('div');el.id='bn-loader';el.setAttribute('role','status');el.setAttribute('aria-label','Loading');
-  el.innerHTML='<svg width="34" height="30" viewBox="0 0 34 30" fill="#0F0E0D" aria-hidden="true"><polygon points="17,1 33,29 1,29"/></svg><div class="bn-mono" aria-hidden="true"><span>Loading</span><b>0%</b></div>';
-  D.body.appendChild(el);
-  const pct=el.querySelector('b'),t0=performance.now();let loaded=false,raf=0,done=null;
+  const el=bn('loader');if(el){D.body.appendChild(el);el.classList.add('is-active')}
+  const pct=el&&bn('pct',el),t0=performance.now();let loaded=false,raf=0,done=null;
   const P={el,
     finish(){loaded=true;return new Promise(r=>done=r)},
-    kill(){cancelAnimationFrame(raf);el.remove()}};
+    kill(){cancelAnimationFrame(raf);if(el){el.classList.remove('is-active');el.style.opacity='';el.style.visibility=''}}};
   (function tick(){const e=performance.now()-t0,target=loaded?100:Math.min(90,e/25),shown=Math.min(target,e/16);
-    pct.textContent=Math.floor(shown)+'%';
+    if(pct)pct.textContent=Math.floor(shown)+'%';
     if(shown>=100&&e>1600){done&&done();return}
     raf=requestAnimationFrame(tick)})();
   return P}
@@ -146,11 +115,14 @@ function boot(){
   if(window.__bnBooted)return;window.__bnBooted=1;
   const st=D.createElement('style');st.id='bn-scene-css';st.textContent=CSS;D.head.appendChild(st);
   const cards=['clients','advisors','partners'].map(k=>qs('[data-station="'+k+'"]'));
-  cards.forEach((c,i)=>{const n=c&&c.querySelector('.cc-station-num');if(n&&!n.querySelector('.bn-mini'))n.insertAdjacentHTML('afterbegin',mini(i))});
-  const els={hero:qs('.hero'),stations:qs('#stations'),about:qs('#about'),contact:qs('#contact')};
+  cards.forEach((c,i)=>{const n=c&&c.querySelector('.cc-station-num');if(n&&!n.querySelector('svg'))n.insertAdjacentHTML('afterbegin',mini(i))});
+  const els={scene:qs('.scene'),hero:qs('.scene .hero'),stations:qs('#stations'),about:qs('#about'),contact:qs('#contact')};
   if(NO3D||!webglOK()||cards.some(c=>!c)||Object.values(els).some(e=>!e))return;   // fallback: plain Webflow page
   const L=makeLoader();
-  const bail=e=>{HTML.classList.remove('bn-3d');L.kill();console.warn('[beyondNAO] 3D scene off:',e)};
+  const bail=e=>{HTML.classList.remove('bn-3d');L.kill();
+    D.querySelectorAll('[data-bn=hud],[data-bn=close],[data-bn=sound]').forEach(el=>el.classList.remove('is-active'));
+    els.contact.classList.remove('is-overlay','is-open');els.contact.inert=false;const c=qs('.bn-canvas');if(c)c.remove();
+    console.warn('[beyondNAO] 3D scene off:',e)};
   const guard=setTimeout(()=>bail('timeout'),12000);   // never keep the page behind the loader
   (async()=>{try{
     if(!window.THREE)await loadScript(CDN.three);
@@ -161,11 +133,11 @@ function boot(){
     clearTimeout(guard);
     await L.finish();
     /* loader fades out (0.8s) while the logo intro starts, as in the prototype */
-    gsap.to(L.el,{autoAlpha:0,duration:.8,ease:'power1.out',onComplete:()=>L.kill()});
+    if(L.el)gsap.to(L.el,{autoAlpha:0,duration:.8,ease:'power1.out',onComplete:()=>L.kill()});else L.kill();
     api.playIntro();
   }catch(e){clearTimeout(guard);bail(e)}})();
 }
-if(D.body&&qs('.footer, #contact'))boot();else ready(boot);
+if(D.body&&qs('#contact'))boot();else ready(boot);
 
 /* ================================================================================== */
 function start(E,CARDS){
@@ -175,47 +147,39 @@ const VA=a=>V(a[0],a[1],a[2]);
 const mob=innerWidth<820;
 const rmq=matchMedia('(prefers-reduced-motion: reduce)');let reduce=rmq.matches;
 
-/* ---------- DOM: canvas, spacer for the finale, HUD ---------- */
+/* ---------- DOM: canvas; the HUD and end-screen elements already exist in Webflow ---------- */
 const cv=D.createElement('canvas');cv.className='bn-canvas';cv.setAttribute('aria-hidden','true');D.body.prepend(cv);
-const spacer=D.createElement('div');spacer.className='bn-spacer';spacer.setAttribute('aria-hidden','true');E.contact.before(spacer);
-/* end screen: link carousel (links read from #contact), legal links (read from .footer), contact overlay */
-const ARR=d=>'<svg width="34" height="10" viewBox="0 0 34 10" fill="none" stroke="#0F0E0D" stroke-width="1" aria-hidden="true"><path d="'+(d<0?'M34 5H2M6 1L2 5l4 4':'M0 5h32M28 1l4 4-4 4')+'"/></svg>';
-const LINKS=[...E.contact.querySelectorAll('a[href]')].filter(a=>!/^mailto:/i.test(a.getAttribute('href'))).map(a=>({t:a.textContent.trim(),h:a.getAttribute('href')}));
-LINKS.splice(Math.min(1,LINKS.length),0,{t:'Get in touch',h:'#contact',gt:1});
-let lk=LINKS.findIndex(l=>l.gt);
-const links=D.createElement('nav');links.className='bn-hud bn-links';links.setAttribute('aria-label','Links');
-links.innerHTML='<button type="button" class="bn-arr" data-d="-1" aria-label="Previous link">'+ARR(-1)+'</button><span class="bn-side" aria-hidden="true"></span><a class="bn-cur" href="#"><i class="bn-c tl"></i><i class="bn-c tr"></i><i class="bn-c bl"></i><i class="bn-c br"></i><span class="bn-txt"></span></a><span class="bn-side" aria-hidden="true"></span><button type="button" class="bn-arr" data-d="1" aria-label="Next link">'+ARR(1)+'</button>';
-const lkCur=links.querySelector('.bn-cur'),lkSides=links.querySelectorAll('.bn-side');
-function drawLinks(){const n=LINKS.length,c=LINKS[lk];links.querySelector('.bn-txt').textContent=c.t;lkCur.href=c.h;
-  if(/^https?:/.test(c.h)){lkCur.target='_blank';lkCur.rel='noopener'}else{lkCur.removeAttribute('target');lkCur.removeAttribute('rel')}
-  lkSides[0].textContent=LINKS[(lk+n-1)%n].t;lkSides[1].textContent=LINKS[(lk+1)%n].t}
-links.querySelectorAll('.bn-arr').forEach(b=>b.addEventListener('click',()=>{lk=(lk+(+b.dataset.d)+LINKS.length)%LINKS.length;drawLinks()}));
-lkCur.addEventListener('click',e=>{if(LINKS[lk].gt){e.preventDefault();gtSet(true)}});
+const hud=bn('hud')||D.createElement('div');hud.classList.add('is-active');
+const hint=bn('hint',hud),pfill=bn('progress-bar',hud);
+/* end screen: link carousel ([data-bn=links] with .scene-link items, current = is-current) */
+const links=bn('links',hud);
+const LK=links?[...links.querySelectorAll('.scene-link')]:[];
+let lk=Math.max(0,LK.findIndex(a=>a.classList.contains('is-current')));
+const sideP=links&&bn('side-prev',links),sideN=links&&bn('side-next',links);
+function drawLinks(){const n=LK.length;if(!n)return;LK.forEach((a,i)=>a.classList.toggle('is-current',i===lk));
+  const c=LK[lk];if(/^https?:/.test(c.getAttribute('href')||'')){c.target='_blank';c.rel='noopener'}
+  if(sideP)sideP.textContent=LK[(lk+n-1)%n].textContent.trim();if(sideN)sideN.textContent=LK[(lk+1)%n].textContent.trim()}
+[['prev',-1],['next',1]].forEach(([k,d])=>{const b=links&&bn(k,links);if(b)b.addEventListener('click',e=>{e.preventDefault();if(LK.length){lk=(lk+d+LK.length)%LK.length;drawLinks();LK[lk].focus({preventScroll:true})}})});
 drawLinks();
-const br=D.createElement('div');br.className='bn-hud bn-br';
-const foot=qs('.footer');if(foot)foot.querySelectorAll('a[href]').forEach(a=>{const c=a.cloneNode(true);c.removeAttribute('class');br.appendChild(c)});
-/* contact overlay (the Webflow #contact section, shown as a dialog) */
-const closeBtn=D.createElement('button');closeBtn.type='button';closeBtn.className='bn-close';closeBtn.textContent='Close';E.contact.prepend(closeBtn);
+/* contact overlay: the Webflow #contact section, shown as a dialog (.section.is-overlay / .is-open) */
+const closeBtn=bn('close',E.contact);
+if(closeBtn)closeBtn.classList.add('is-active');
 D.body.append(E.contact);   // out of .main's stacking context, so the overlay covers nav and HUD
+E.contact.classList.add('is-overlay');
 E.contact.setAttribute('role','dialog');E.contact.setAttribute('aria-modal','true');E.contact.setAttribute('aria-label','Get in touch');E.contact.inert=true;
 let gtOpen=false,gtFrom=null;
 [...E.contact.querySelectorAll('.cc-contact-flow>*')].forEach((el,i)=>el.style.transitionDelay=(.12+i*.06)+'s');
 function gtSet(o){if(o===gtOpen)return;gtOpen=o;
   [...D.body.children].forEach(el=>{if(el!==E.contact&&el.tagName!=='SCRIPT'&&el.tagName!=='STYLE')el.inert=o});
-  E.contact.inert=!o;E.contact.classList.toggle('bn-on',o);D.body.classList.toggle('bn-gtopen',o);
-  if(o){gtFrom=D.activeElement;setTimeout(()=>closeBtn.focus({preventScroll:true}),60);scramble(E.contact.querySelector('h2'))}
+  E.contact.inert=!o;E.contact.classList.toggle('is-open',o);D.body.classList.toggle('bn-gtopen',o);
+  if(o){gtFrom=D.activeElement;setTimeout(()=>(closeBtn||E.contact).focus({preventScroll:true}),60);scramble(E.contact.querySelector('h2'))}
   else if(gtFrom&&gtFrom.focus)gtFrom.focus({preventScroll:true})}
-closeBtn.addEventListener('click',()=>gtSet(false));
+if(closeBtn)closeBtn.addEventListener('click',e=>{e.preventDefault();gtSet(false)});
 E.contact.addEventListener('click',e=>{if(e.target===E.contact)gtSet(false)});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&gtOpen)gtSet(false)});
-/* "Get in touch" buttons elsewhere (nav) open the overlay instead of the mail app */
-D.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a');if(!a||E.contact.contains(a)||links.contains(a))return;
+/* "Get in touch" links (carousel item #contact, nav mailto) open the overlay instead of the mail app */
+D.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a');if(!a||E.contact.contains(a))return;
   const h=a.getAttribute('href')||'';if(h==='#contact'||(/^mailto:/i.test(h)&&/get in touch/i.test(a.textContent))){e.preventDefault();gtSet(true)}},true);
-const bl=D.createElement('div');bl.className='bn-hud bn-bl';
-bl.innerHTML='<span class="bn-hint" aria-hidden="true">Scroll down<br>to discover</span>'+(MUSIC?'<button type="button" class="bn-snd" aria-pressed="false"><svg width="16" height="14" viewBox="0 0 16 14" fill="none" stroke="#0F0E0D" stroke-width="1.3" aria-hidden="true"><path d="M1 5h3l4-3v10L4 9H1z"/><path class="bn-sw" d="M11 4.5l4 5M15 4.5l-4 5"/></svg><span class="bn-sndl">Sound: Off</span></button>':'');
-const pbar=D.createElement('div');pbar.className='bn-hud bn-pbar';pbar.setAttribute('aria-hidden','true');pbar.innerHTML='<i></i>';
-D.body.append(bl,pbar,links,br);
-const hint=bl.querySelector('.bn-hint'),pfill=pbar.firstChild;
 const aboutBox=E.about.firstElementChild;
 const heroBox=E.hero.firstElementChild;
 const titles=CARDS.map(c=>c.querySelector('h2,h3'));
@@ -424,18 +388,18 @@ function camAt(p,t){
   return blend(at(.885,t),FRONT,sm(.885,.928,p));
 }
 
-/* ---------- scroll: native scroll mapped onto the scene's 0..1 progress ----------
-   Anchors are measured from the Webflow sections on every ScrollTrigger refresh. */
+/* ---------- scroll: native scroll over the one .scene section, mapped onto the scene's 0..1 progress ----------
+   Timing in viewport heights from the top of the section (section = 800vh, 700vh of scroll). */
+const SEG=[[0,0],[1,.20],[4,.80],[5.2,.875],[7,1]];
 let anchors=[[0,0],[1,1]],target=0,cur=0;
 const docTop=el=>el.getBoundingClientRect().top+scrollY;
 let rects={cards:[0,0,0],about:0,vh:innerHeight};
 function measure(){
-  const vh=innerHeight,st=docTop(E.stations),sh=E.stations.offsetHeight,ab=docTop(E.about)+E.about.offsetHeight,mx=Math.max(1,D.documentElement.scrollHeight-vh);
-  anchors=[[0,0],[st,.20],[st+sh-vh,.80],[ab-vh,.875],[mx,1]];
-  for(let i=1;i<anchors.length;i++)if(anchors[i][0]<=anchors[i-1][0])anchors[i][0]=anchors[i-1][0]+1;
+  const vh=innerHeight,st=docTop(E.scene),range=Math.max(1,E.scene.offsetHeight-vh),k=range/(SEG[SEG.length-1][0]*vh);
+  anchors=SEG.map(([v,p])=>[st+v*vh*k,p]);
   rects={cards:CARDS.map(c=>c.getBoundingClientRect().top-14),about:aboutBox.getBoundingClientRect().top,vh};
 }
-function progressAt(y){for(let i=1;i<anchors.length;i++){const [y0,p0]=anchors[i-1],[y1,p1]=anchors[i];if(y<=y1)return lerp(p0,p1,cl((y-y0)/(y1-y0)))}return 1}
+function progressAt(y){if(y<=anchors[0][0])return 0;for(let i=1;i<anchors.length;i++){const [y0,p0]=anchors[i-1],[y1,p1]=anchors[i];if(y<=y1)return lerp(p0,p1,cl((y-y0)/(y1-y0)))}return 1}
 ScrollTrigger.addEventListener('refresh',measure);
 ScrollTrigger.create({trigger:D.body,start:0,end:'max',onUpdate:()=>{target=progressAt(scrollY)}});
 
@@ -456,11 +420,10 @@ function scramble(el,ms=700){if(!el||reduce)return;const txt=el.dataset.bnTxt||(
 
 /* ---------- sound (only with data-music on the script tag) ---------- */
 if(MUSIC){let on=false,fr=0;const music=new Audio(MUSIC);music.loop=true;music.preload='none';music.volume=0;
-  const btn=bl.querySelector('.bn-snd');
+  const btn=bn('sound');if(btn){btn.classList.add('is-active');
   const fadeTo=(v,ms,done)=>{cancelAnimationFrame(fr);const v0=music.volume,t0=performance.now();(function f(){const k=Math.min(1,(performance.now()-t0)/ms);music.volume=v0+(v-v0)*k;if(k<1)fr=requestAnimationFrame(f);else if(done)done()})()};
-  btn.addEventListener('click',()=>{on=!on;if(on){music.play().catch(()=>{});fadeTo(.75,1200)}else fadeTo(0,700,()=>{if(!on)music.pause()});
-    btn.querySelector('.bn-sndl').textContent='Sound: '+(on?'On':'Off');btn.setAttribute('aria-pressed',on);
-    btn.querySelector('.bn-sw').setAttribute('d',on?'M11 4c1.3 1.6 1.3 4.4 0 6M13.2 2.4c2.3 2.6 2.3 6.6 0 9.2':'M11 4.5l4 5M15 4.5l-4 5')})}
+  btn.addEventListener('click',e=>{e.preventDefault();on=!on;if(on){music.play().catch(()=>{});fadeTo(.75,1200)}else fadeTo(0,700,()=>{if(!on)music.pause()});
+    const lbl=bn('sound-label',btn);if(lbl)lbl.textContent='Sound: '+(on?'On':'Off');btn.setAttribute('aria-pressed',on)})}}
 
 /* ---------- resize ---------- */
 function resize(){renderer.setPixelRatio(dpr);renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
@@ -568,14 +531,14 @@ function frame(){
 
   /* HUD + overlays */
   const heroOp=1-sm(.002,.02,p);
-  setS(hint,'opacity',String(q3(heroOp)));
-  setS(heroBox,'opacity',String(q3(1-sm(.0,.07,p))));
-  setS(pfill,'transform','scaleX('+q3(p)+')');
+  if(hint)setS(hint,'opacity',String(q3(heroOp)));
+  {const ho=1-sm(.0,.07,p);setS(heroBox,'opacity',String(q3(ho)));setS(E.hero,'visibility',ho<.002?'hidden':'visible')}
+  if(pfill)setS(pfill,'transform','scaleX('+q3(p)+')');
   CARDS.forEach((el,k)=>{const f=sm(.6,1,focus[k]);setS(el,'opacity',String(q3(f)));setS(el,'transform','translate(-50%,'+q3((1-f)*14)+'px)');
     setS(el,'pointerEvents',f>.5?'auto':'none');
     if(f>.05&&!lastShown[k]){lastShown[k]=true;scramble(titles[k])}if(f<.01)lastShown[k]=false});
   const ao=aoV;setS(aboutBox,'opacity',String(q3(ao)));setS(aboutBox,'transform','translateY('+q3((1-ao)*20)+'px)');setS(aboutBox,'pointerEvents',ao>.5?'auto':'none');
-  setS(links,'opacity',String(q3(lo)));if(links.inert!==(lo<.5))links.inert=lo<.5;
+  if(links){setS(links,'opacity',String(q3(lo)));if(links.inert!==(lo<.5))links.inert=lo<.5}
   if(ao>.3&&!aboutShown){aboutShown=true;scramble(aboutTitle)}if(ao<.01)aboutShown=false;
 }
 
