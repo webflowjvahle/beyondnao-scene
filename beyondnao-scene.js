@@ -1,4 +1,4 @@
-/*! beyondNAO 3D scene v1.5.0 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.6.0 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
  *  behind them and only shows, hides and animates what is already on the page.
  *  Without WebGL, or if anything fails, the plain Webflow page remains.
@@ -8,7 +8,7 @@
  *  The link slider (.scene-links) runs from its own script in the page settings.
  *  Shown or opened elements get the combo class is-active. The overlay also works
  *  without WebGL.
- *  Options on the <script> tag: data-music="https://…mp3" (wires [data-bn=sound]),
+ *  Sound: custom attribute data-music="https://…" on the button [data-bn=sound].
  *  ?no3d in the URL forces the fallback (for testing).
  */
 (function(){
@@ -417,12 +417,19 @@ function scramble(el,ms=700){if(!el||reduce)return;const txt=el.dataset.bnTxt||(
     el.textContent=k<1?o:txt;if(k<1)el._sr=requestAnimationFrame(f)})()}
 UI.scramble=scramble;
 
-/* ---------- sound (only with data-music on the script tag) ---------- */
-if(MUSIC){let on=false,fr=0;const music=new Audio(MUSIC);music.loop=true;music.preload='none';music.volume=0;
-  const btn=bn('sound');if(btn){btn.classList.add('is-active');
+/* ---------- sound: Webflow button [data-bn=sound] with the custom attribute data-music="https://…" ----------
+   The button stays hidden until a URL is set. Music starts only after a click, fades in and out, loops. */
+{const btn=bn('sound'),src=((btn&&btn.getAttribute('data-music'))||MUSIC).trim();
+ if(btn&&src){let on=false,fr=0,music=null;btn.classList.add('is-active');
+  const wave=bn('sound-wave',btn),lbl=bn('sound-label',btn);
   const fadeTo=(v,ms,done)=>{cancelAnimationFrame(fr);const v0=music.volume,t0=performance.now();(function f(){const k=Math.min(1,(performance.now()-t0)/ms);music.volume=v0+(v-v0)*k;if(k<1)fr=requestAnimationFrame(f);else if(done)done()})()};
-  btn.addEventListener('click',e=>{e.preventDefault();on=!on;if(on){music.play().catch(()=>{});fadeTo(.75,1200)}else fadeTo(0,700,()=>{if(!on)music.pause()});
-    const lbl=bn('sound-label',btn);if(lbl)lbl.textContent='Sound: '+(on?'On':'Off');btn.setAttribute('aria-pressed',on)})}}
+  btn.addEventListener('click',e=>{e.preventDefault();on=!on;
+    if(!music){music=new Audio(src);music.loop=true;music.preload='auto';music.volume=0}
+    if(on){music.play().catch(()=>{on=false;draw()});fadeTo(.75,1200)}else fadeTo(0,700,()=>{if(!on)music.pause()});
+    draw()});
+  function draw(){if(lbl)lbl.textContent='Sound: '+(on?'On':'Off');btn.setAttribute('aria-pressed',String(on));
+    if(wave)wave.setAttribute('d',on?'M11 4c1.3 1.6 1.3 4.4 0 6M13.2 2.4c2.3 2.6 2.3 6.6 0 9.2':'M11 4.5l4 5M15 4.5l-4 5')}
+ }}
 
 /* ---------- resize ---------- */
 function resize(){renderer.setPixelRatio(dpr);renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
