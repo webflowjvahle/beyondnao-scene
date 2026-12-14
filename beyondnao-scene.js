@@ -1,4 +1,4 @@
-/*! beyondNAO 3D scene v1.7.6 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.7.7 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
  *  behind them and only shows, hides and animates what is already on the page.
  *  Without WebGL, or if anything fails, the plain Webflow page remains.
@@ -465,7 +465,7 @@ UI.scramble=scramble;
 /* ---------- resize ---------- */
 function resize(){renderer.setPixelRatio(dpr);renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
   dustMat.uniforms.uScale.value=innerHeight*renderer.getPixelRatio()/(2*Math.tan(36*DEG/2))}
-let landT=0;
+let landT=0;let kW=1;const wBox=new THREE.Box3(),wV=new THREE.Vector3();
 addEventListener('resize',()=>{resize();clearTimeout(landT);landT=setTimeout(buildLand,200)});
 rmq.addEventListener&&rmq.addEventListener('change',e=>{reduce=e.matches;landMat.uniforms.uAmp.value=reduce?0:1;pmat.uniforms.uWob.value=reduce?0:1});
 pmat.uniforms.uWob.value=reduce?0:1;
@@ -562,6 +562,15 @@ function frame(){
    const F=Math.max(Math.pow(Math.max(1,1.25/cam.aspect),.5),(Hh*(cam.aspect<1?.5:.62))/R*(lv>aoV?lv:aoV)+(1-Math.max(lv,aoV)));
    if(F>1.0001)c.pos=c.look.clone().add(c.pos.clone().sub(c.look).multiplyScalar(F))}
   cam.setViewOffset(W,Hh,0,off,W,Hh);
+  if(cam.aspect<1){/* portrait: the visible pyramids stay inside the page side padding (measured from the unmouse-shifted camera, smoothed) */
+   cam.position.copy(c.pos);cam.fov=c.fov;cam.updateProjectionMatrix();cam.lookAt(c.look);cam.updateMatrixWorld();
+   wBox.makeEmpty();bundles.forEach(B=>{if(B.g.visible&&B.mat.opacity>.3){wBox.expandByObject(B.g);if(B.w.g.visible)wBox.expandByObject(B.w.g)}});
+   let need=1;
+   if(!wBox.isEmpty()){let x0=1,x1=-1;for(let i=0;i<8;i++){wV.set(i&1?wBox.max.x:wBox.min.x,i&2?wBox.max.y:wBox.min.y,i&4?wBox.max.z:wBox.min.z).project(cam);if(wV.z<1){x0=Math.min(x0,wV.x);x1=Math.max(x1,wV.x)}}
+    /* page side padding like the nav (space/layout = clamp(1.25rem,4vw,3.5rem)), in NDC */
+    const lim=1-2*Math.min(56,Math.max(20,W*.04))/W,e=Math.max(-x0,x1);if(e>lim)need=Math.min(3,e/lim)}
+   kW+=(need-kW)*(reduce?1:cl(dt*5));
+   if(kW>1.0001)c.pos=c.look.clone().add(c.pos.clone().sub(c.look).multiplyScalar(kW))}
   {const d=c.pos.distanceTo(c.look);scene.fog.near=Math.max(30,d*1.5);scene.fog.far=scene.fog.near+60}
   cam.position.copy(c.pos).add(V(smx*.7,-smy*.35,0).multiplyScalar(reduce?0:u*.9));
   cam.fov=c.fov;cam.updateProjectionMatrix();cam.lookAt(c.look);
