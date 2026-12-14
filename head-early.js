@@ -1,0 +1,16 @@
+/* beyondNAO: 3D-Layout schon vor dem ersten Paint setzen (kein Layout-Sprung) */
+(function(){try{
+if(/[?&]no3d\b/.test(location.search))return;
+var c=document.createElement('canvas'),f=/[?&]force3d\b/.test(location.search),o={failIfMajorPerformanceCaveat:!f},g=c.getContext('webgl2',o)||c.getContext('webgl',o);if(!g)return;
+var d=g.getExtension('WEBGL_debug_renderer_info'),r=d?String(g.getParameter(d.UNMASKED_RENDERER_WEBGL)):'',x=g.getExtension('WEBGL_lose_context');if(x)x.loseContext();
+if(!f&&/swiftshader|llvmpipe|softpipe|software|basic render/i.test(r))return;
+document.documentElement.classList.add('bn-3d');
+var s=document.createElement('style');s.id='bn-pre';s.textContent=
+'html.bn-3d .main{position:relative;z-index:1;height:800vh}'+
+'html.bn-3d .hero{position:fixed;left:0;right:0;bottom:0;z-index:2;pointer-events:none}'+
+'html.bn-3d #stations,html.bn-3d #about{height:0;min-height:0;padding:0;margin:0;overflow:visible}'+
+'html.bn-3d [data-station]{position:fixed;left:50%;bottom:clamp(72px,10vh,96px);z-index:2;margin:0;width:min(68.75rem,calc(100vw - 2 * clamp(1.25rem,4vw,3.5rem)));opacity:0;transform:translate(-50%,14px);pointer-events:none}'+
+'html.bn-3d #about>*{position:fixed;left:0;right:0;bottom:150px;padding-top:0!important;padding-bottom:0!important;z-index:2;opacity:0;pointer-events:none}'+
+'html.bn-3d .footer-bar{position:fixed;left:0;right:0;bottom:0;pointer-events:none}'+
+'@media (max-width:767px){html.bn-3d [data-station]{bottom:60px}html.bn-3d #about>*{bottom:112px}}';
+document.head.appendChild(s)}catch(e){}})();

@@ -1,4 +1,4 @@
-/*! beyondNAO 3D scene v1.6.7 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.7.0 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
  *  behind them and only shows, hides and animates what is already on the page.
  *  Without WebGL, or if anything fails, the plain Webflow page remains.
@@ -101,7 +101,12 @@ const toTop=()=>{if(!location.hash)window.scrollTo(0,0)};
 try{if('scrollRestoration' in history)history.scrollRestoration='manual'}catch(e){}
 toTop();addEventListener('pagehide',()=>window.scrollTo(0,0));addEventListener('load',toTop,{once:true});
 function loadScript(src){return new Promise((res,rej)=>{const s=D.createElement('script');s.src=src;s.async=true;s.crossOrigin='anonymous';s.onload=res;s.onerror=()=>rej(new Error('load '+src));D.head.appendChild(s)})}
-function webglOK(){try{const c=D.createElement('canvas');const g=c.getContext('webgl2')||c.getContext('webgl');if(!g)return false;const x=g.getExtension('WEBGL_lose_context');if(x)x.loseContext();return true}catch(e){return false}}
+/* hardware WebGL only: software renderers (SwiftShader, llvmpipe, no GPU) get the plain page,
+   the scene would block the main thread for seconds there */
+const FC={failIfMajorPerformanceCaveat:!/[?&]force3d\b/.test(location.search)};
+function webglOK(){try{const c=D.createElement('canvas');const g=c.getContext('webgl2',FC)||c.getContext('webgl',FC);if(!g)return false;
+  const di=g.getExtension('WEBGL_debug_renderer_info'),r=di?String(g.getParameter(di.UNMASKED_RENDERER_WEBGL)):'';
+  const x=g.getExtension('WEBGL_lose_context');if(x)x.loseContext();return /[?&]force3d\b/.test(location.search)||!/swiftshader|llvmpipe|softpipe|software|basic render/i.test(r)}catch(e){return false}}
 function ready(fn){D.readyState==='loading'?D.addEventListener('DOMContentLoaded',fn,{once:true}):fn()}
 
 /* hide the loader for good: works even when the page head forces .scene-loader{display:flex} */
@@ -151,7 +156,7 @@ function boot(){
   const cards=['clients','advisors','partners'].map(k=>qs('[data-station="'+k+'"]'));
   cards.forEach((c,i)=>{const n=c&&c.querySelector('.cc-station-num');if(n&&!n.querySelector('svg'))n.insertAdjacentHTML('afterbegin',mini(i))});
   const els={scene:qs('.main'),hero:qs('.hero'),stations:qs('#stations'),about:qs('#about')};
-  if(NO3D||!webglOK()||cards.some(c=>!c)||Object.values(els).some(e=>!e)){hideLoader();return}   // fallback: plain Webflow page
+  if(NO3D||!webglOK()||cards.some(c=>!c)||Object.values(els).some(e=>!e)){HTML.classList.remove('bn-3d');hideLoader();return}   // fallback: plain Webflow page
   const L=makeLoader();
   const bail=e=>{HTML.classList.remove('bn-3d');L.kill();
     D.querySelectorAll('[data-bn=hint],[data-bn=progress],[data-bn=sound]').forEach(el=>el.classList.remove('is-active'));
@@ -193,7 +198,7 @@ const aboutTitle=E.about.querySelector('h2');
 /* ---------- renderer / scene ---------- */
 const BG=0xF5F5F5;
 const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:false,powerPreference:'high-performance'});
-const DPR_MAX=Math.min(devicePixelRatio,(screen.width*screen.height*devicePixelRatio*devicePixelRatio>5e6)?1.75:2);let dpr=DPR_MAX;
+const DPR_MAX=Math.min(devicePixelRatio,innerWidth<820?1.5:(screen.width*screen.height*devicePixelRatio*devicePixelRatio>5e6)?1.75:2);let dpr=DPR_MAX;
 renderer.setPixelRatio(dpr);
 renderer.setClearColor(BG,1);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
