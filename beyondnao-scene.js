@@ -1,4 +1,4 @@
-/*! beyondNAO 3D scene v1.7.8 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.7.9 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
  *  behind them and only shows, hides and animates what is already on the page.
  *  Without WebGL, or if anything fails, the plain Webflow page remains.
@@ -564,14 +564,16 @@ function frame(){
   cam.setViewOffset(W,Hh,0,off,W,Hh);
   if(cam.aspect<1){/* portrait: the visible pyramids stay inside the page side padding (measured from the unmouse-shifted camera, smoothed) */
    cam.position.copy(c.pos);cam.fov=c.fov;cam.updateProjectionMatrix();cam.lookAt(c.look);cam.updateMatrixWorld();
+   /* side padding like the nav (space/layout = clamp(1.25rem,4vw,3.5rem)); the big logo keeps 0.25rem more per side */
+   const pad=Math.min(56,Math.max(20,W*.04));
+   const fit=(px)=>{if(wBox.isEmpty())return 1;let x0=1,x1=-1;for(let i=0;i<8;i++){wV.set(i&1?wBox.max.x:wBox.min.x,i&2?wBox.max.y:wBox.min.y,i&4?wBox.max.z:wBox.min.z).project(cam);if(wV.z<1){x0=Math.min(x0,wV.x);x1=Math.max(x1,wV.x)}}
+    const lim=1-2*px/W,e=Math.max(-x0,x1);return e>lim?Math.min(3,e/lim):1};
    wBox.makeEmpty();bundles.forEach(B=>{if(B.g.visible&&B.mat.opacity>.3){wBox.expandByObject(B.g);if(B.w.g.visible)wBox.expandByObject(B.w.g)}});
+   let need=fit(pad);
    if(logo.visible){/* big logo: measured in its final layout (slid left, end scale 1), so the zoom does not breathe during the build */
     const sx=logo.scale.x,px=logo.position.x;logo.scale.setScalar(LOGO_K);logo.position.x=LOGO_SHIFT*LOGO_K;logo.updateMatrixWorld(true);
-    wBox.expandByObject(logo);logo.scale.setScalar(sx);logo.position.x=px;logo.updateMatrixWorld(true)}
-   let need=1;
-   if(!wBox.isEmpty()){let x0=1,x1=-1;for(let i=0;i<8;i++){wV.set(i&1?wBox.max.x:wBox.min.x,i&2?wBox.max.y:wBox.min.y,i&4?wBox.max.z:wBox.min.z).project(cam);if(wV.z<1){x0=Math.min(x0,wV.x);x1=Math.max(x1,wV.x)}}
-    /* page side padding like the nav (space/layout = clamp(1.25rem,4vw,3.5rem)), in NDC */
-    const lim=1-2*Math.min(56,Math.max(20,W*.04))/W,e=Math.max(-x0,x1);if(e>lim)need=Math.min(3,e/lim)}
+    wBox.makeEmpty();wBox.expandByObject(logo);logo.scale.setScalar(sx);logo.position.x=px;logo.updateMatrixWorld(true);
+    need=Math.max(need,fit(pad+4))}
    kW+=(need-kW)*(reduce?1:cl(dt*5));
    if(kW>1.0001)c.pos=c.look.clone().add(c.pos.clone().sub(c.look).multiplyScalar(kW))}
   {const d=c.pos.distanceTo(c.look);scene.fog.near=Math.max(30,d*1.5);scene.fog.far=scene.fog.near+60}
