@@ -1,4 +1,4 @@
-/*! beyondNAO 3D scene v1.7.1 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.7.3 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
  *  behind them and only shows, hides and animates what is already on the page.
  *  Without WebGL, or if anything fails, the plain Webflow page remains.
@@ -160,7 +160,8 @@ function boot(){
   const L=makeLoader();
   const bail=e=>{HTML.classList.remove('bn-3d');L.kill();
     D.querySelectorAll('[data-bn=hint],[data-bn=progress],[data-bn=sound]').forEach(el=>el.classList.remove('is-active'));
-    const lk=bn('links');if(lk){lk.style.opacity='';lk.inert=false}const c=qs('.bn-canvas');if(c)c.remove();
+    const lk=bn('links');if(lk){lk.style.opacity='';lk.inert=false}
+    [els.hero,els.hero.firstElementChild,bn('hint')].forEach(x=>{if(x){x.style.opacity='';x.style.visibility=''}});const c=qs('.bn-canvas');if(c)c.remove();
     console.warn('[beyondNAO] 3D scene off:',e)};
   const guard=setTimeout(()=>bail('timeout'),12000);   // never keep the page behind the loader
   (async()=>{try{
@@ -479,11 +480,12 @@ const clock=new THREE.Clock();let lastShown=[false,false,false],aboutShown=false
    bars grow from the centre out (0.75s each, 60ms stagger), the icon slides left (0.95s-1.65s),
    then the wordmark letters fade in one after another (from 1.2s, 40ms stagger) */
 const SMOOTH=u=>u*u*(3-2*u);
-const INTRO={on:0,bars:iconBars.map(()=>({s:0})),shift:{v:0},lets:letters.map(()=>({v:0}))};
+const INTRO={ui:{v:0},on:0,bars:iconBars.map(()=>({s:0})),shift:{v:0},lets:letters.map(()=>({v:0}))};
 function playIntro(){
   INTRO.on=1;
-  if(reduce){INTRO.bars.forEach(b=>b.s=1);INTRO.shift.v=1;INTRO.lets.forEach(l=>l.v=1);return}
+  if(reduce){INTRO.ui.v=1;INTRO.bars.forEach(b=>b.s=1);INTRO.shift.v=1;INTRO.lets.forEach(l=>l.v=1);return}
   const tl=gsap.timeline();
+  tl.to(INTRO.ui,{v:1,duration:.8,ease:'power1.out'},0);   // with the loader fade-out
   iconBars.forEach((b,i)=>tl.to(INTRO.bars[i],{s:1,duration:.75,ease:'power2.inOut'},b.d*.06));
   tl.to(INTRO.shift,{v:1,duration:.7,ease:SMOOTH},.95);
   INTRO.lets.forEach((l,i)=>tl.to(l,{v:1,duration:.35,ease:SMOOTH},1.2+i*.04));
@@ -565,9 +567,8 @@ function frame(){
   renderer.clear();renderer.render(bgScene,cam);renderer.render(scene,cam);
 
   /* HUD + overlays */
-  const heroOp=1-sm(.002,.02,p);
-  if(hint)setS(hint,'opacity',String(q3(heroOp)));
-  {const ho=1-sm(.0,.07,p);setS(heroBox,'opacity',String(q3(ho)));setS(E.hero,'visibility',ho<.002?'hidden':'visible')}
+  /* H1, eyebrow and scroll hint fade in and out together: same value, timing and curve */
+  {const ho=INTRO.ui.v*(1-sm(.0,.07,p));const o=String(q3(ho));setS(heroBox,'opacity',o);if(hint){setS(hint,'opacity',o);setS(hint,'visibility',ho<.002?'hidden':'visible')}setS(E.hero,'visibility',ho<.002?'hidden':'visible')}
   if(pfill)setS(pfill,'transform','scaleX('+q3(p)+')');
   CARDS.forEach((el,k)=>{const f=sm(.6,1,focus[k]);setS(el,'opacity',String(q3(f)));setS(el,'transform','translate(-50%,'+q3((1-f)*14)+'px)');
     setS(el,'pointerEvents',f>.5?'auto':'none');
