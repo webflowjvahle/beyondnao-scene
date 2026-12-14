@@ -1,4 +1,4 @@
-/*! beyondNAO 3D scene v1.6.4 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.6.5 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
  *  behind them and only shows, hides and animates what is already on the page.
  *  Without WebGL, or if anything fails, the plain Webflow page remains.
@@ -81,7 +81,9 @@ html.bn-3d .footer-bar a,html.bn-3d .footer-bar button,html.bn-3d .footer-bar .s
 .contact-overlay .cc-contact-flow>*{opacity:0;transform:translateY(8px);transition:opacity .5s ease,transform .5s ease}
 .contact-overlay.is-active .cc-contact-flow>*{opacity:1;transform:none}
 .contact-overlay a:focus-visible,.contact-close:focus-visible{outline:1.5px solid #fff;outline-offset:4px;border-radius:4px}
-.scene-links a:focus-visible,.scene-links button:focus-visible,.scene-legal a:focus-visible{outline:1.5px solid #0F0E0D;outline-offset:4px;border-radius:4px}
+.scene-arrow-btn:focus,.scene-arrow-btn:focus-visible{outline:none}
+html.bn-3d .hero .text-eyebrow{position:relative;z-index:1}
+.scene-links a:focus-visible,.scene-legal a:focus-visible{outline:1.5px solid #0F0E0D;outline-offset:4px;border-radius:4px}
 .scene-loader-icon{animation:bn-pulse 1.6s ease-in-out infinite}
 @keyframes bn-pulse{0%,100%{transform:scale(.92);opacity:.45}50%{transform:scale(1);opacity:1}}
 @keyframes bn-ca{0%{text-shadow:-3px 0 rgba(255,40,40,.45),3px 0 rgba(40,90,255,.45)}100%{text-shadow:0 0 rgba(255,40,40,0),0 0 rgba(40,90,255,0)}}
@@ -490,7 +492,7 @@ function frame(){
   const endK=endZ?lerp(1.9,1,hb(sm(.948,.978,p))):1;logo.scale.setScalar(LOGO_K*endK);
   logo.position.x=LOGO_SHIFT*LOGO_K*(endZ?hb(sm(.948,.978,p)):INTRO.shift.v);logo.position.y=.7;
   iconMat.opacity=Lw;
-  letters.forEach((m,i)=>{m.material.opacity=endZ?sm(.958+i*.003,.978+i*.003,p):Lw*INTRO.lets[i].v;m.visible=m.material.opacity>.003});
+  letters.forEach((m,i)=>{m.material.opacity=endZ?sm(.955+i*.0025,.97+i*.0025,p):Lw*INTRO.lets[i].v;m.visible=m.material.opacity>.003});
   iconBars.forEach((b,i)=>{b.h.scale.y=Math.max(.001,endZ?1:INTRO.bars[i].s)});logo.visible=Lw>.003||letters.some(m=>m.visible);icon.visible=Lw>.003;
   const pyS=sm(.008,.06,p);pyr.scale.setScalar(Math.max(.001,pyS));pyr.visible=pyS>.002&&dis<.999;
   const solid=1-dis;
