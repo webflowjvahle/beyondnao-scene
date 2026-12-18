@@ -1,4 +1,4 @@
-/*! beyondNAO 3D scene v1.7.12 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.7.13 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
  *  behind them and only shows, hides and animates what is already on the page.
  *  Without WebGL, or if anything fails, the plain Webflow page remains.
@@ -76,7 +76,7 @@ html.bn-3d .cc-hero-title,html.bn-3d .cc-about-flow{position:relative;isolation:
 html.bn-3d .cc-hero-title::before,html.bn-3d .cc-about-flow::before{content:'';position:absolute;inset:-3.75rem -5.625rem;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(245,245,245,.96) 55%,rgba(245,245,245,.75) 75%,rgba(245,245,245,0) 100%)}
 html.bn-3d .footer-bar{position:fixed;left:0;right:0;bottom:0;pointer-events:none}
 html.bn-3d .footer-bar a,html.bn-3d .footer-bar button,html.bn-3d .footer-bar .scene-links{pointer-events:auto}
-.contact-overlay{-webkit-backdrop-filter:blur(0.25rem)}
+.contact-overlay{-webkit-backdrop-filter:blur(0.25rem);overscroll-behavior:contain}
 .contact-overlay h2{color:#fff}
 .contact-overlay .cc-contact-flow>*{opacity:0;transform:translateY(0.5rem);transition:opacity .5s ease,transform .5s ease}
 .contact-overlay.is-active .cc-contact-flow>*{opacity:1;transform:none}
@@ -137,7 +137,18 @@ D.body.append(C);   // direct child of body, so inert on the rest of the page le
 C.inert=true;
 let gtOpen=false,gtFrom=null;
 [...C.querySelectorAll('.cc-contact-flow>*')].forEach((el,i)=>el.style.transitionDelay=(.12+i*.06)+'s');
-function gtSet(o){if(o===gtOpen)return;gtOpen=o;
+/* while the overlay is open the page must not scroll: wheel, touch and scroll keys are blocked
+   (except inside the overlay when its own content scrolls), and any scroll that still happens is undone */
+let lockY=0;
+const inOv=t=>C.contains(t)&&C.scrollHeight>C.clientHeight+1;
+const stopWheel=e=>{if(!inOv(e.target))e.preventDefault()};
+const KEYS={' ':1,PageUp:1,PageDown:1,Home:1,End:1,ArrowUp:1,ArrowDown:1};
+const stopKey=e=>{if(KEYS[e.key]&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName||'')&&!inOv(e.target))e.preventDefault()};
+const holdY=()=>{if(window.scrollY!==lockY)window.scrollTo(0,lockY)};
+function lock(o){const f=o?addEventListener:removeEventListener;
+  f('wheel',stopWheel,{passive:false});f('touchmove',stopWheel,{passive:false});f('keydown',stopKey);f('scroll',holdY,{passive:true});
+  if(o)lockY=window.scrollY;else holdY();UI.frozen=o}
+function gtSet(o){if(o===gtOpen)return;gtOpen=o;lock(o);
   [...D.body.children].forEach(el=>{if(el!==C&&el.tagName!=='SCRIPT'&&el.tagName!=='STYLE')el.inert=o});
   C.inert=!o;C.classList.toggle('is-active',o);D.body.classList.toggle('bn-gtopen',o);
   if(o){gtFrom=D.activeElement;setTimeout(()=>(closeBtn||C).focus({preventScroll:true}),60);if(UI.scramble)UI.scramble(C.querySelector('h2'))}
@@ -418,7 +429,7 @@ function measure(){
 }
 function progressAt(y){if(y<=anchors[0][0])return 0;for(let i=1;i<anchors.length;i++){const [y0,p0]=anchors[i-1],[y1,p1]=anchors[i];if(y<=y1)return lerp(p0,p1,cl((y-y0)/(y1-y0)))}return 1}
 ScrollTrigger.addEventListener('refresh',measure);
-ScrollTrigger.create({trigger:D.body,start:0,end:'max',onUpdate:()=>{target=progressAt(scrollY)}});
+ScrollTrigger.create({trigger:D.body,start:0,end:'max',onUpdate:()=>{if(!UI.frozen)target=progressAt(scrollY)}});
 
 /* ---------- pointer ---------- */
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(9,9);let hv=0,hasPointer=false,pmoved=false,lastHits=[],mx=0,my=0,smx=0,smy=0;
