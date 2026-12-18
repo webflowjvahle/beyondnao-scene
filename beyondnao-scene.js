@@ -1,4 +1,4 @@
-/*! beyondNAO 3D scene v1.7.20 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.7.21 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
  *  behind them and only shows, hides and animates what is already on the page.
  *  Without WebGL, or if anything fails, the plain Webflow page remains.
@@ -95,6 +95,8 @@ html.bn-3d .hero .text-eyebrow{position:relative;z-index:1}
   html.bn-3d [data-station]{bottom:3.75rem}
   html.bn-3d #about>*{bottom:7rem}
 }
+/* phone landscape (low height): two columns, text and cards left, scene right; long body text scrolls inside the card */
+@media (orientation:landscape) and (max-height:500px){html.bn-3d .nav{padding-top:.75rem;padding-bottom:.75rem}html.bn-3d .cc-hero-flow{max-width:min(44vw,28rem)}html.bn-3d [data-station]{left:clamp(1.25rem,4vw,3.5rem);bottom:4rem;width:min(44vw,28rem);max-height:calc(100vh - 8.25rem);box-sizing:border-box;display:flex;flex-direction:column;gap:.75rem;padding:1rem 1.25rem;transform:translate(0,.875rem)}html.bn-3d [data-station] .cc-station-head{padding-right:0;flex:none}html.bn-3d [data-station] .cc-station-body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}html.bn-3d [data-station] .cc-station-lead{flex:none}html.bn-3d #about>*{left:clamp(1.25rem,4vw,3.5rem);right:auto;bottom:4rem;width:min(44vw,28rem);max-width:none;margin:0;padding-left:0!important;padding-right:0!important}html.bn-3d .cc-about-flow{align-items:flex-start;text-align:left;max-height:calc(100vh - 8.25rem)}html.bn-3d .cc-about-flow>*{flex:none}html.bn-3d [data-station] .cc-body-text,html.bn-3d .cc-about-flow>.cc-body-text{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:1rem;-webkit-mask-image:linear-gradient(#000 calc(100% - 1.5rem),transparent);mask-image:linear-gradient(#000 calc(100% - 1.5rem),transparent)}}
 @media (prefers-reduced-motion:reduce){.bn-canvas{transition:none}.bn-ca{animation:none}.scene-loader-icon{animation:none}}
 `;
 
@@ -209,6 +211,8 @@ const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const VA=a=>V(a[0],a[1],a[2]);
 const mob=innerWidth<820;
 const rmq=matchMedia('(prefers-reduced-motion: reduce)');let reduce=rmq.matches;
+/* phone landscape: two columns, text left, scene right (same query as the CSS) */
+const lsq=matchMedia('(orientation:landscape) and (max-height:500px)');
 
 /* ---------- DOM: canvas; the HUD and end-screen elements already exist in Webflow ---------- */
 const cv=D.createElement('canvas');cv.className='bn-canvas';cv.setAttribute('aria-hidden','true');D.body.prepend(cv);
@@ -445,15 +449,21 @@ ScrollTrigger.create({trigger:D.body,start:0,end:'max',onUpdate:()=>{if(!UI.froz
 /* ---------- scroll input like the prototype ----------
    wheel: 1:1, capped at 140px per event; touch: finger x2.2 plus the prototype's short inertia.
    The page still scrolls natively underneath (keyboard, scrollbar, anchors keep working). */
-let tv=0,tY=null,lastTY=0,vy=scrollY,skipT=false;
+let tv=0,tY=null,lastTY=0,vy=scrollY,skipT=false,tEl=null,tvE=0;
+/* scrollable body text (phone landscape): the finger scrolls the text first, the rest drives the scene */
+const scrollBox=t=>{const el=t&&t.closest&&t.closest('[data-station] .cc-body-text,.cc-about-flow>.cc-body-text');return el&&el.scrollHeight>el.clientHeight+1?el:null};
+const eat=(el,d)=>{if(!el)return d;const b=el.scrollTop,m=el.scrollHeight-el.clientHeight;el.scrollTop=cl(b+d,0,m);return d-(el.scrollTop-b)};
 const maxY=()=>Math.max(0,HTML.scrollHeight-innerHeight);
 const go=d=>{const n=cl(vy+d,0,maxY());if(n===vy){tv=0;return}vy=n;window.scrollTo(0,vy)};
-addEventListener('wheel',e=>{if(UI.frozen||e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;e.preventDefault();
+addEventListener('wheel',e=>{if(UI.frozen||e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+  {const el=scrollBox(e.target);if(el&&(e.deltaY>0?el.scrollTop<el.scrollHeight-el.clientHeight-1:el.scrollTop>0))return}e.preventDefault();
   const d=e.deltaY*(e.deltaMode===1?32:e.deltaMode===2?innerHeight:1);tv=0;go(cl(d,-140,140))},{passive:false});
-addEventListener('touchstart',e=>{tv=0;vy=scrollY;if(UI.frozen||e.touches.length>1){tY=null;return}
+addEventListener('touchstart',e=>{tv=0;tvE=0;vy=scrollY;tEl=scrollBox(e.target);if(UI.frozen||e.touches.length>1){tY=null;return}
   skipT=!!(e.target.closest&&e.target.closest('.scene-links,.contact-overlay'));tY=lastTY=e.touches[0].clientY},{passive:true});
 addEventListener('touchmove',e=>{if(tY===null||skipT||UI.frozen||e.touches.length>1)return;e.preventDefault();
-  const y=e.touches[0].clientY,d=(lastTY-y)*2.2;tv=d;lastTY=y;go(d)},{passive:false});
+  const y=e.touches[0].clientY;let d=lastTY-y;lastTY=y;
+  if(tEl){const r=eat(tEl,d);tvE=d-r;if(Math.abs(r)<.01){tv=0;return}d=r}else tvE=0;
+  d*=2.2;tv=d;go(d)},{passive:false});
 addEventListener('touchend',()=>{tY=null;if(skipT)tv=0},{passive:true});
 addEventListener('touchcancel',()=>{tY=null;tv=0},{passive:true});
 addEventListener('scroll',()=>{if(tY===null&&Math.abs(tv)<=.5)vy=scrollY},{passive:true});
@@ -503,7 +513,7 @@ UI.scramble=scramble;
 /* ---------- resize ---------- */
 function resize(){renderer.setPixelRatio(dpr);renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
   dustMat.uniforms.uScale.value=innerHeight*renderer.getPixelRatio()/(2*Math.tan(36*DEG/2))}
-let landT=0;let kW=1,kInit=false;const wBox=new THREE.Box3(),wV=new THREE.Vector3();
+let landT=0;let kW=1,kInit=false,sideV=0,sideInit=false;const wBox=new THREE.Box3(),wV=new THREE.Vector3();
 addEventListener('resize',()=>{resize();clearTimeout(landT);landT=setTimeout(buildLand,200)});
 rmq.addEventListener&&rmq.addEventListener('change',e=>{reduce=e.matches;landMat.uniforms.uAmp.value=reduce?0:1;pmat.uniforms.uWob.value=reduce?0:1});
 pmat.uniforms.uWob.value=reduce?0:1;
@@ -530,12 +540,13 @@ function playIntro(){
   INTRO.lets.forEach((l,i)=>tl.to(l,{v:1,duration:.35,ease:SMOOTH},1.2+i*.04));
   return tl}
 let ftAcc=0,ftN=0,adaptT=0;
-function frame(){
+function frame(){const LS=lsq.matches;
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
   /* adaptive resolution: drop pixel ratio a step when frames stay slow */
   ftAcc+=dt;ftN++;if(ftN>=90){const avg=ftAcc/ftN;ftAcc=0;ftN=0;if(avg>.024&&dpr>1&&t-adaptT>2){dpr=Math.max(1,dpr-.25);adaptT=t;resize();landMat.uniforms.uDpr.value=renderer.getPixelRatio()}}
   /* inertia after a touch fling, as in the prototype */
   if(tY===null&&Math.abs(tv)>.5&&!UI.frozen){tv*=Math.pow(.004,dt);go(tv*dt*60*.9)}
+  if(tY===null&&tEl&&Math.abs(tvE)>.3){tvE*=Math.pow(.03,dt);if(Math.abs(eat(tEl,tvE*dt*60))>.01)tvE=0}
   /* scene eases toward the scroll position with the prototype's rate (.92 per 60fps frame) */
   cur=reduce?target:cur+(target-cur)*(1-Math.pow(.92,dt*60));
   if(Math.abs(target-cur)<1e-5)cur=target;
@@ -592,16 +603,21 @@ function frame(){
 
   /* camera + framing: keep the object in the free area above the text that is showing */
   const c=camAt(p,t);
-  const Hh=innerHeight,W=innerWidth,top=72;let bot=Hh-64;
+  const Hh=innerHeight,W=innerWidth,top=LS?60:72;let bot=Hh-64;
   let lv=0,lt=bot;CARDS.forEach((L,k)=>{const v=sm(.6,1,focus[k]);if(v>lv){lv=v;lt=rects.cards[k]}});
-  bot=lerp(bot,lt-18,lv);
-  const aoV=sm(.80,.83,p)*(1-sm(.87,.89,p));if(aoV>0)bot=lerp(bot,rects.about-12,aoV);
+  const aoV=sm(.80,.83,p)*(1-sm(.87,.89,p));
+  /* phone landscape: text sits in the left column, so the scene is framed in the free right part instead of above the text */
+  sideV+=((LS?1-sm(.86,.9,p):0)-sideV)*(reduce||!sideInit?1:cl(dt*4));sideInit=true;
+  const colR=Math.min(56,Math.max(20,W*.04))+Math.min(W*.44,448),sideX=Math.max(0,(colR+W-Math.min(56,Math.max(20,W*.04)))/2-W/2)*sideV;
+  if(LS){lv=0}else{bot=lerp(bot,lt-18,lv);if(aoV>0)bot=lerp(bot,rects.about-12,aoV)}
+  const aoF=LS?0:aoV;
   const lo=sm(.972,.99,p);
   const R=Math.max(120,bot-top),off=(Hh/2-(top+bot)/2);
   {/* zoom out only as far as the tighter limit needs: width (portrait) or free height above the text; max instead of product keeps the pyramids large on phones */
-   const F=Math.max(Math.pow(Math.max(1,1.25/cam.aspect),.5),(Hh*(cam.aspect<1?.5:.62))/R*(lv>aoV?lv:aoV)+(1-Math.max(lv,aoV)));
+   const asp=cam.aspect*Math.max(.3,(W-2*sideX)/W);
+   const F=Math.max(Math.pow(Math.max(1,1.25/asp),.5),(Hh*(cam.aspect<1?.5:.62))/R*(lv>aoF?lv:aoF)+(1-Math.max(lv,aoF)));
    if(F>1.0001)c.pos=c.look.clone().add(c.pos.clone().sub(c.look).multiplyScalar(F))}
-  cam.setViewOffset(W,Hh,0,off,W,Hh);
+  cam.setViewOffset(W,Hh,-sideX,off,W,Hh);
   if(cam.aspect<1){/* portrait: the visible pyramids stay inside the page side padding (measured from the unmouse-shifted camera, smoothed) */
    cam.position.copy(c.pos);cam.fov=c.fov;cam.updateProjectionMatrix();cam.lookAt(c.look);cam.updateMatrixWorld();
    /* side padding like the nav (space/layout = clamp(1.25rem,4vw,3.5rem)); the big logo keeps 0.625rem more per side */
@@ -631,7 +647,7 @@ function frame(){
   /* H1, eyebrow and scroll hint fade in and out together, and fade out with the logo (p .002..02, as the prototype) */
   {const ho=INTRO.ui.v*(1-sm(.002,.02,p));const o=String(q3(ho));setS(heroBox,'opacity',o);if(hint){setS(hint,'opacity',o);setS(hint,'visibility',ho<.002?'hidden':'visible')}setS(E.hero,'visibility',ho<.002?'hidden':'visible')}
   if(pfill)setS(pfill,'transform','scaleX('+q3(p)+')');
-  CARDS.forEach((el,k)=>{const f=sm(.6,1,focus[k]);setS(el,'opacity',String(q3(f)));setS(el,'transform','translate(-50%,'+q3((1-f)*14)+'px)');
+  CARDS.forEach((el,k)=>{const f=sm(.6,1,focus[k]);setS(el,'opacity',String(q3(f)));setS(el,'transform','translate('+(LS?'0':'-50%')+','+q3((1-f)*14)+'px)');
     setS(el,'pointerEvents',f>.5?'auto':'none');
     if(f>.05&&!lastShown[k]){lastShown[k]=true;scramble(titles[k])}if(f<.01)lastShown[k]=false});
   const ao=aoV;setS(aboutBox,'opacity',String(q3(ao)));setS(aboutBox,'transform','translateY('+q3((1-ao)*20)+'px)');setS(aboutBox,'pointerEvents',ao>.5?'auto':'none');
