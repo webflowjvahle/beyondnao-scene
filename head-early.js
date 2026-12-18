@@ -6,7 +6,7 @@ var d=g.getExtension('WEBGL_debug_renderer_info'),r=d?String(g.getParameter(d.UN
 if(!f&&/swiftshader|llvmpipe|softpipe|software|basic render/i.test(r))return;
 document.documentElement.classList.add('bn-3d');
 var s=document.createElement('style');s.id='bn-pre';s.textContent=
-'html.bn-3d .main{position:relative;z-index:1;height:800vh}'+
+'html.bn-3d .main{position:relative;z-index:1;height:850vh}'+
 'html.bn-3d .hero{position:fixed;left:0;right:0;bottom:calc(clamp(6rem,15vh,9.375rem) - 6rem);z-index:2;pointer-events:none}'+
 /* soft light glow behind hero text, about text and link carousel, as in the prototype */
 'html.bn-3d .cc-hero-flow,html.bn-3d .cc-about-flow{position:relative}'+
@@ -16,5 +16,5 @@ var s=document.createElement('style');s.id='bn-pre';s.textContent=
 'html.bn-3d #about>*{position:fixed;left:0;right:0;bottom:9.375rem;padding-top:0!important;padding-bottom:0!important;z-index:2;opacity:0;pointer-events:none}'+
 'html.bn-3d .hero,html.bn-3d #stations,html.bn-3d #about,html.bn-3d .footer-bar{background-image:none}'+
 'html.bn-3d .footer-bar{position:fixed;left:0;right:0;bottom:0;pointer-events:none}'+
-'@media (max-width:819px){html.bn-3d .main{height:1400vh}}@media (max-width:767px){html.bn-3d [data-station]{bottom:3.75rem}html.bn-3d #about>*{bottom:7rem}}';
+'@media (max-width:767px){html.bn-3d [data-station]{bottom:3.75rem}html.bn-3d #about>*{bottom:7rem}}';
 document.head.appendChild(s)}catch(e){}})();
