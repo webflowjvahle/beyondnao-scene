@@ -1,4 +1,4 @@
-/*! beyondNAO 3D scene v1.7.30 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.7.31 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
  *  behind them and only shows, hides and animates what is already on the page.
  *  Without WebGL, or if anything fails, the plain Webflow page remains.
@@ -80,6 +80,11 @@ html.bn-3d .cc-hero-title::before,html.bn-3d .cc-about-flow::before{content:'';p
 html.bn-3d .footer-bar{position:fixed;left:0;right:0;bottom:0;pointer-events:none}
 html.bn-3d .footer-bar a,html.bn-3d .footer-bar button,html.bn-3d .footer-bar .scene-links{pointer-events:auto}
 .contact-overlay{-webkit-backdrop-filter:blur(0.25rem);overscroll-behavior:contain}
+/* long overlays (imprint, privacy): the box scrolls, not the overlay, so Close stays put in every browser (backdrop-filter makes the overlay the
+   containing block of its fixed children); the text fades out softly at the top before it reaches Close */
+.contact-overlay.cc-legal{overflow:hidden;padding-top:4rem;padding-bottom:0}
+.contact-overlay.cc-legal .contact-box{max-height:100%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;box-sizing:border-box;padding-top:2rem;padding-bottom:4rem;-webkit-mask-image:linear-gradient(transparent 0,#000 2rem);mask-image:linear-gradient(transparent 0,#000 2rem);scrollbar-width:none}
+.contact-overlay.cc-legal .contact-box::-webkit-scrollbar{display:none}
 .contact-overlay h2{color:#fff}
 .contact-overlay .cc-contact-flow>*{opacity:0;transform:translateY(0.5rem);transition:opacity .5s ease,transform .5s ease}
 .contact-overlay.is-active .cc-contact-flow>*{opacity:1;transform:none}
@@ -143,7 +148,7 @@ let cur=null,gtFrom=null;
 /* while an overlay is open the page must not scroll: wheel, touch and scroll keys are blocked
    (except inside the overlay when its own content scrolls), and any scroll that still happens is undone */
 let lockY=0;
-const inOv=t=>!!cur&&cur.contains(t)&&cur.scrollHeight>cur.clientHeight+1;
+const inOv=t=>{if(!cur||!cur.contains(t))return false;for(let e=t;e&&e!==cur.parentNode;e=e.parentElement){if(e.scrollHeight>e.clientHeight+1&&/auto|scroll/.test(getComputedStyle(e).overflowY))return true}return false};
 const stopWheel=e=>{if(!inOv(e.target))e.preventDefault()};
 const KEYS={' ':1,PageUp:1,PageDown:1,Home:1,End:1,ArrowUp:1,ArrowDown:1};
 const stopKey=e=>{if(KEYS[e.key]&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName||'')&&!inOv(e.target))e.preventDefault()};
@@ -156,7 +161,7 @@ function ovSet(C){if(C===cur)return;
   if(was){was.inert=true;was.classList.remove('is-active')}
   if(!!C!==!!was){lock(!!C);[...D.body.children].forEach(el=>{if(!OV.includes(el)&&el.tagName!=='SCRIPT'&&el.tagName!=='STYLE')el.inert=!!C})}
   cur=C;D.body.classList.toggle('bn-gtopen',!!C);
-  if(C){if(!was)gtFrom=D.activeElement;C.inert=false;C.scrollTop=0;C.classList.add('is-active');
+  if(C){if(!was)gtFrom=D.activeElement;C.inert=false;C.scrollTop=0;{const bx=C.querySelector('.contact-box');if(bx)bx.scrollTop=0}C.classList.add('is-active');
     setTimeout(()=>(bn('close',C)||C).focus({preventScroll:true}),60);if(UI.scramble)UI.scramble(C.querySelector('h2'))}
   else if(gtFrom&&gtFrom.focus)gtFrom.focus({preventScroll:true})}
 OV.forEach(C=>{const cb=bn('close',C);if(cb)cb.addEventListener('click',e=>{e.preventDefault();ovSet(null)});
