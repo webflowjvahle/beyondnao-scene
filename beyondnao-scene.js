@@ -1,4 +1,4 @@
-/*! beyondNAO 3D scene v1.7.24 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.7.25 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
  *  behind them and only shows, hides and animates what is already on the page.
  *  Without WebGL, or if anything fails, the plain Webflow page remains.
@@ -96,7 +96,7 @@ html.bn-3d .hero .text-eyebrow{position:relative;z-index:1}
   html.bn-3d #about>*{bottom:7rem}
 }
 /* phone landscape (low height): two columns, text and cards left, scene right; long body text scrolls inside the card */
-@media (orientation:landscape) and (max-height:500px){html.bn-3d .nav{padding-top:.75rem;padding-bottom:.75rem}html.bn-3d .cc-hero-flow{max-width:none}html.bn-3d .hero h1{font-size:2rem;white-space:nowrap}html.bn-3d .hero h1 br{display:none}html.bn-3d [data-station]{left:clamp(1.25rem,4vw,3.5rem);bottom:4rem;width:min(44vw,28rem);max-height:calc(100vh - 9.75rem);box-sizing:border-box;display:flex;flex-direction:column;gap:.75rem;padding:1rem 1.25rem;transform:translate(0,.875rem)}html.bn-3d [data-station] .cc-station-head{padding-right:0;flex:none}html.bn-3d [data-station] .cc-station-body{flex:0 1 auto;min-height:0;display:block}html.bn-3d [data-station] .cc-station-body>*+*{margin-top:.5rem}html.bn-3d #about>*{left:clamp(1.25rem,4vw,3.5rem);right:auto;bottom:4rem;width:min(44vw,28rem);max-width:none;margin:0;padding-left:0!important;padding-right:0!important}html.bn-3d .cc-about-flow{align-items:flex-start;text-align:left;max-height:calc(100vh - 8.25rem)}html.bn-3d .cc-about-flow>*{flex:none}html.bn-3d .cc-about-flow::before{display:none}html.bn-3d [data-station] .cc-station-body,html.bn-3d .cc-about-flow{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:1rem;-webkit-mask-image:linear-gradient(#000 calc(100% - 1.5rem),transparent);mask-image:linear-gradient(#000 calc(100% - 1.5rem),transparent)}}
+@media (orientation:landscape) and (max-height:500px){html.bn-3d .nav{padding-top:.75rem;padding-bottom:.75rem}html.bn-3d .cc-hero-flow{max-width:none}html.bn-3d .hero h1{font-size:2rem;white-space:nowrap}html.bn-3d .hero h1 br{display:none}html.bn-3d [data-station]{left:clamp(1.25rem,4vw,3.5rem);bottom:4rem;width:min(44vw,28rem);max-height:35vh;box-sizing:border-box;display:flex;flex-direction:column;gap:.75rem;padding:1rem 1.25rem;transform:translate(0,.875rem)}html.bn-3d [data-station] .cc-station-head{padding-right:0;flex:none}html.bn-3d [data-station] .cc-station-body{flex:0 1 auto;min-height:0;display:block}html.bn-3d [data-station] .cc-station-body>*+*{margin-top:.5rem}html.bn-3d #about>*{left:clamp(1.25rem,4vw,3.5rem);right:auto;bottom:4rem;width:min(44vw,28rem);max-width:none;margin:0;padding-left:0!important;padding-right:0!important}html.bn-3d .cc-about-flow{align-items:flex-start;text-align:left;max-height:calc(100vh - 8.25rem)}html.bn-3d .cc-about-flow>*{flex:none}html.bn-3d .cc-about-flow::before{display:none}html.bn-3d [data-station] .cc-station-body,html.bn-3d .cc-about-flow{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:1rem;-webkit-mask-image:linear-gradient(#000 calc(100% - 1.5rem),transparent);mask-image:linear-gradient(#000 calc(100% - 1.5rem),transparent)}}
 @media (prefers-reduced-motion:reduce){.bn-canvas{transition:none}.bn-ca{animation:none}.scene-loader-icon{animation:none}}
 `;
 
@@ -426,7 +426,7 @@ function blend(a,b,t){
   const dir=a.pos.clone().sub(a.look).normalize().lerp(b.pos.clone().sub(b.look).normalize(),t).normalize();
   return {pos:look.clone().add(dir.multiplyScalar(hh/tt)),look,fov:2*Math.atan(tt)/DEG}}
 function camAt(p,t){
-  if(p<.07)return blend(FRONT,at(p,t),sm(.006,.07,p));
+  if(p<.07)return blend(FRONT,at(p,t),sm(.02,.07,p)); /* camera holds still while the start logo is visible (p<.02), so the logo never zooms */
   if(p<.885)return at(p,t);
   return blend(at(.885,t),FRONT,sm(.885,.928,p));
 }
@@ -438,12 +438,15 @@ let anchors=[[0,0],[1,1]],target=0,cur=0;
 const docTop=el=>el.getBoundingClientRect().top+scrollY;
 let rects={cards:[0,0,0],about:0,hero:0,vh:innerHeight};
 function measure(){
-  const vh=innerHeight,st=docTop(E.scene),range=Math.max(1,E.scene.offsetHeight-vh),k=range/(SEG[SEG.length-1][0]*vh);
+  /* end of the scene = the real end of the page scroll right now (Safari's toolbars change innerHeight) */
+  const vh=innerHeight,st=docTop(E.scene),range=Math.max(1,Math.min(E.scene.offsetHeight-vh,HTML.scrollHeight-vh-st)),k=range/(SEG[SEG.length-1][0]*vh);
   anchors=SEG.map(([v,p])=>[st+v*vh*k,p]);
   rects={cards:CARDS.map(c=>c.getBoundingClientRect().top-14),about:aboutBox.getBoundingClientRect().top,hero:(E.hero.querySelector('.cc-hero-flow')||heroBox).getBoundingClientRect().top,vh};
 }
 function progressAt(y){if(y<=anchors[0][0])return 0;for(let i=1;i<anchors.length;i++){const [y0,p0]=anchors[i-1],[y1,p1]=anchors[i];if(y<=y1)return lerp(p0,p1,cl((y-y0)/(y1-y0)))}return 1}
 ScrollTrigger.addEventListener('refresh',measure);
+/* toolbar show/hide on phones does not always trigger a ScrollTrigger refresh: re-measure on every resize */
+{let rT=0;const re=()=>{clearTimeout(rT);rT=setTimeout(()=>{measure();if(!UI.frozen)target=progressAt(scrollY)},60)};addEventListener('resize',re);window.visualViewport&&visualViewport.addEventListener('resize',re)}
 ScrollTrigger.create({trigger:D.body,start:0,end:'max',onUpdate:()=>{if(!UI.frozen)target=progressAt(scrollY)}});
 
 /* ---------- scroll input like the prototype ----------
@@ -607,7 +610,8 @@ function frame(){const LS=lsq.matches;
   let lv=0,lt=bot;CARDS.forEach((L,k)=>{const v=sm(.6,1,focus[k]);if(v>lv){lv=v;lt=rects.cards[k]}});
   const aoV=sm(.80,.83,p)*(1-sm(.87,.89,p));
   /* phone landscape: text sits in the left column, so the scene is framed in the free right part instead of above the text */
-  sideV+=((LS?sm(.02,.06,p)*(1-sm(.86,.9,p)):0)-sideV)*(reduce||!sideInit?1:cl(dt*4));sideInit=true;
+  /* bound to the (already eased) progress, no extra time lag: the logo zone (p<.025) is always centred, also when scrolling back */
+  sideV=LS?sm(.025,.06,p)*(1-sm(.86,.9,p)):0;
   const colR=Math.min(56,Math.max(20,W*.04))+Math.min(W*.44,448),sideX=Math.max(0,(colR+W-Math.min(56,Math.max(20,W*.04)))/2-W/2)*sideV;
   /* phone landscape start/end: logo stays centred; at the start it is framed in the room above the hero text */
   if(LS){lv=0;const hv=1-sm(.03,.06,p);if(hv>0&&rects.hero>top+40){bot=lerp(bot,rects.hero-10,hv);lv=hv}}else{bot=lerp(bot,lt-18,lv);if(aoV>0)bot=lerp(bot,rects.about-12,aoV)}
