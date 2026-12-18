@@ -1,24 +1,9 @@
-/*! beyondNAO 3D scene v1.7.13 · Three.js r149 + GSAP ScrollTrigger · native scroll
- *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
- *  behind them and only shows, hides and animates what is already on the page.
- *  Without WebGL, or if anything fails, the plain Webflow page remains.
- *  Hooks: .main with the sections .hero, #stations ([data-station] cards), #about;
- *  .scene-loader [data-bn=loader|pct]; .footer-bar (fixed over the scene in 3D) with
- *  [data-bn=hint|progress|progress-bar|links]; #contact.contact-overlay with [data-bn=close].
- *  The link slider (.scene-links) runs from its own script in the page settings.
- *  Shown or opened elements get the combo class is-active. The overlay also works
- *  without WebGL.
- *  Sound: custom attribute data-music="https://…" on the button [data-bn=sound].
- *  ?no3d in the URL forces the fallback (for testing).
- */
 (function(){
 'use strict';
 if(window.__bnScene)return;window.__bnScene=1;
 const D=document,HTML=D.documentElement,ME=D.currentScript;
 const CDN={
-  three:'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js',
-  gsap:'https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js',
-  st:'https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js'};
+  three:'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'};
 const MUSIC=ME&&ME.dataset.music||'';
 const cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
 const sm=(a,b,v)=>{const t=cl((v-a)/(b-a));return t*t*(3-2*t)};
@@ -26,20 +11,15 @@ const lerp=(a,b,t)=>a+(b-a)*t;
 const hb=u=>{u=cl(u);return u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2};
 const qs=s=>D.querySelector(s);
 const bn=(k,r)=>(r||D).querySelector('[data-bn="'+k+'"]');
-
-/* ---------- geometry constants of the logo icon (shared by the mini icons and the scene) ---------- */
 const BARS=[[1.987,31.578,95.006,90.723,95.006],[14.387,14.773,105.513,75.469,105.515],[26.788,6.416,113.871,50.838,113.727],[39.189,4.111,116.175,26.211,116.175],[51.589,1.582,118.703,1.986,118.703],[63.99,4.111,116.175,26.211,118.501],[76.389,6.416,113.871,50.838,113.87],[88.79,14.773,105.513,75.469,105.463],[101.19,31.578,95.006,90.723,95.006]];
 const H=3.4,S=H/117.1,CX=51.589,CY=60.14;
 const X=v=>(v-CX)*S,Y=v=>(CY-v)*S;
 const YB=Y(118.703),FY=YB-0.04;
 const PB=YB+.02,PT=1.35,PRad=3.0;
-/* pyramid corners as plain arrays [x,y,z] */
 const pL=[-PRad*Math.cos(Math.PI/6),PB,PRad/2],pR=[PRad*Math.cos(Math.PI/6),PB,PRad/2],pK=[0,PB,-PRad],pA=[0,PT,0];
 const va=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],vs=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],vk=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
 const vd=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],vx=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const vn=a=>vk(a,1/(Math.hypot(a[0],a[1],a[2])||1)),vm=(a,b)=>vk(va(a,b),.5);
-
-/* ---------- mini icon: small line drawing of the pyramid, the station's corner filled green (no WebGL needed) ---------- */
 function mini(k){
   const az=.95,el=.42,ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el);
   const pr=v=>{const x=v[0]*ca-v[2]*sa,z=v[0]*sa+v[2]*ca,y=(v[1]-PB)*1.7;return {x,y:y*ce-z*se,d:y*se+z*ce}};
@@ -60,15 +40,15 @@ function mini(k){
   hull.forEach(q=>{const a=P(q);out+='<circle cx="'+a[0]+'" cy="'+a[1]+'" r="1.3" fill="#0F0E0D" stroke="none"/>'});
   return '<svg class="bn-mini" aria-hidden="true" focusable="false" width="48" height="42" viewBox="0 0 56 50" fill="none" stroke="#0F0E0D" stroke-linejoin="round">'+out+'</svg>';
 }
-
-/* ---------- styles (everything that changes layout is scoped to html.bn-3d) ---------- */
 const CSS=`
 .text-wrap.cc-station-num{display:flex;align-items:center;gap:0.875rem}
 .bn-mini{display:block;flex:none}
 .bn-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none;opacity:0}
 html.bn-3d .bn-canvas.on{opacity:1}
-html.bn-3d .main{position:relative;z-index:1;height:800vh}
-html.bn-3d .hero{position:fixed;left:0;right:0;bottom:0;z-index:2;pointer-events:none}
+html.bn-3d .main{position:relative;z-index:1;height:890vh}
+html.bn-3d .hero{position:fixed;left:0;right:0;bottom:calc(clamp(6rem,15vh,9.375rem) - 6rem);z-index:2;pointer-events:none}
+ html.bn-3d .cc-hero-flow,html.bn-3d .cc-about-flow{position:relative}
+ html.bn-3d .cc-hero-flow::before,html.bn-3d .cc-about-flow::before,html.bn-3d .scene-links::before{content:"";position:absolute;top:-60px;right:-90px;bottom:-60px;left:-90px;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(245,245,245,.96) 55%,rgba(245,245,245,.75) 75%,rgba(245,245,245,0) 100%)}
 html.bn-3d #stations,html.bn-3d #about{height:0;min-height:0;padding:0;margin:0;overflow:visible}
 html.bn-3d [data-station]{position:fixed;left:50%;bottom:clamp(4.5rem,10vh,6rem);z-index:2;margin:0;width:min(68.75rem,calc(100vw - 2 * clamp(1.25rem,4vw,3.5rem)));opacity:0;transform:translate(-50%,0.875rem);pointer-events:none;will-change:opacity,transform}
 html.bn-3d #about>*{position:fixed;left:0;right:0;bottom:9.375rem;padding-top:0!important;padding-bottom:0!important;z-index:2;opacity:0;pointer-events:none;will-change:opacity,transform}
@@ -77,6 +57,9 @@ html.bn-3d .cc-hero-title::before,html.bn-3d .cc-about-flow::before{content:'';p
 html.bn-3d .footer-bar{position:fixed;left:0;right:0;bottom:0;pointer-events:none}
 html.bn-3d .footer-bar a,html.bn-3d .footer-bar button,html.bn-3d .footer-bar .scene-links{pointer-events:auto}
 .contact-overlay{-webkit-backdrop-filter:blur(0.25rem);overscroll-behavior:contain}
+.contact-overlay.cc-legal{overflow:hidden;padding-top:4rem;padding-bottom:0}
+.contact-overlay.cc-legal .contact-box{max-height:100%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;box-sizing:border-box;padding-top:2rem;padding-bottom:4rem;-webkit-mask-image:linear-gradient(transparent 0,#000 2rem);mask-image:linear-gradient(transparent 0,#000 2rem);scrollbar-width:none}
+.contact-overlay.cc-legal .contact-box::-webkit-scrollbar{display:none}
 .contact-overlay h2{color:#fff}
 .contact-overlay .cc-contact-flow>*{opacity:0;transform:translateY(0.5rem);transition:opacity .5s ease,transform .5s ease}
 .contact-overlay.is-active .cc-contact-flow>*{opacity:1;transform:none}
@@ -87,32 +70,24 @@ html.bn-3d .hero .text-eyebrow{position:relative;z-index:1}
 @keyframes bn-pulse{0%,100%{transform:scale(.92);opacity:.45}50%{transform:scale(1);opacity:1}}
 @keyframes bn-ca{0%{text-shadow:-0.1875rem 0 rgba(255,40,40,.45),0.1875rem 0 rgba(40,90,255,.45)}100%{text-shadow:0 0 rgba(255,40,40,0),0 0 rgba(40,90,255,0)}}
 .bn-ca{animation:bn-ca .8s ease-out}
-@media (max-width:819px){html.bn-3d .main{height:1400vh}}
 @media (max-width:767px){
   html.bn-3d [data-station]{bottom:3.75rem}
   html.bn-3d #about>*{bottom:7rem}
 }
+@media (orientation:landscape) and (max-height:500px){html.bn-3d .nav{padding-top:.75rem;padding-bottom:.75rem}html.bn-3d .cc-hero-flow{max-width:none}html.bn-3d .hero h1{font-size:2rem;white-space:nowrap}html.bn-3d .hero h1 br{display:none}html.bn-3d .cc-hero-flow::before,html.bn-3d .cc-hero-title::before{inset:-.75rem -3rem -1.5rem}html.bn-3d [data-station]{left:clamp(1.25rem,4vw,3.5rem);bottom:4rem;width:min(44vw,28rem);max-height:37vh;box-sizing:border-box;display:flex;flex-direction:column;gap:.5rem;padding:.875rem 1.25rem;transform:translate(0,.875rem)}html.bn-3d [data-station] .cc-station-head{padding-right:0;flex:none}html.bn-3d [data-station] .cc-station-body{flex:0 1 auto;min-height:0;display:block}html.bn-3d [data-station] .cc-station-body>*+*{margin-top:.5rem}html.bn-3d #about>*{left:clamp(1.25rem,4vw,3.5rem);right:auto;bottom:4rem;width:min(44vw,28rem);max-width:none;margin:0;padding-left:0!important;padding-right:0!important}html.bn-3d .cc-about-flow{align-items:flex-start;text-align:left;max-height:37vh}html.bn-3d .cc-about-flow>*{flex:none}html.bn-3d .cc-about-flow::before{display:none}html.bn-3d [data-station] .cc-station-body,html.bn-3d .cc-about-flow{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:1rem;-webkit-mask-image:linear-gradient(#000 calc(100% - 1.5rem),transparent);mask-image:linear-gradient(#000 calc(100% - 1.5rem),transparent)}}
 @media (prefers-reduced-motion:reduce){.bn-canvas{transition:none}.bn-ca{animation:none}.scene-loader-icon{animation:none}}
 `;
-
-/* ---------- boot ---------- */
 const NO3D=/[?&]no3d\b/.test(location.search);
-/* reload always starts at the top (Jens 2026-12-14); a #hash link still jumps to its target */
 const toTop=()=>{if(!location.hash)window.scrollTo(0,0)};
 try{if('scrollRestoration' in history)history.scrollRestoration='manual'}catch(e){}
 toTop();addEventListener('pagehide',()=>window.scrollTo(0,0));addEventListener('load',toTop,{once:true});
 function loadScript(src){return new Promise((res,rej)=>{const s=D.createElement('script');s.src=src;s.async=true;s.crossOrigin='anonymous';s.onload=res;s.onerror=()=>rej(new Error('load '+src));D.head.appendChild(s)})}
-/* hardware WebGL only: software renderers (SwiftShader, llvmpipe, no GPU) get the plain page,
-   the scene would block the main thread for seconds there */
 const FC={failIfMajorPerformanceCaveat:!/[?&]force3d\b/.test(location.search)};
 function webglOK(){try{const c=D.createElement('canvas');const g=c.getContext('webgl2',FC)||c.getContext('webgl',FC);if(!g)return false;
   const di=g.getExtension('WEBGL_debug_renderer_info'),r=di?String(g.getParameter(di.UNMASKED_RENDERER_WEBGL)):'';
   const x=g.getExtension('WEBGL_lose_context');if(x)x.loseContext();return /[?&]force3d\b/.test(location.search)||!/swiftshader|llvmpipe|softpipe|software|basic render/i.test(r)}catch(e){return false}}
 function ready(fn){D.readyState==='loading'?D.addEventListener('DOMContentLoaded',fn,{once:true}):fn()}
-
-/* hide the loader for good: works even when the page head forces .scene-loader{display:flex} */
 function hideLoader(el){el=el||bn('loader');if(!el)return;el.classList.remove('is-active');el.classList.add('is-done');el.style.setProperty('display','none','important')}
-/* loader: the Webflow element [data-bn=loader] ("Loading n%"), shown from the moment the script runs */
 function makeLoader(){
   const el=bn('loader');if(el){D.body.appendChild(el);el.classList.add('is-active')}
   const pct=el&&bn('pct',el),t0=performance.now();let loaded=false,raf=0,done=null;
@@ -124,23 +99,15 @@ function makeLoader(){
     if(shown>=100&&e>1600){done&&done();return}
     raf=requestAnimationFrame(tick)})();
   return P}
-
-/* ---------- UI that works with and without WebGL: contact overlay ---------- */
 const UI={links:null,scramble:null};
 function initUI(){
-/* the link slider in the footer has its own script in the Webflow page settings */
 const links=bn('links');
-/* contact overlay: the Webflow element #contact.contact-overlay, opened with the combo is-active */
-const C=qs('#contact');UI.links=links;if(!C)return;
-const closeBtn=bn('close',C);
-D.body.append(C);   // direct child of body, so inert on the rest of the page leaves it usable
-C.inert=true;
-let gtOpen=false,gtFrom=null;
-[...C.querySelectorAll('.cc-contact-flow>*')].forEach((el,i)=>el.style.transitionDelay=(.12+i*.06)+'s');
-/* while the overlay is open the page must not scroll: wheel, touch and scroll keys are blocked
-   (except inside the overlay when its own content scrolls), and any scroll that still happens is undone */
+const OV=['contact','imprint','privacy'].map(id=>qs('#'+id)).filter(Boolean);UI.links=links;if(!OV.length)return;
+OV.forEach(C=>{D.body.append(C);C.inert=true;
+  [...C.querySelectorAll('.cc-contact-flow>*')].forEach((el,i)=>el.style.transitionDelay=(.12+i*.06)+'s')});
+let cur=null,gtFrom=null;
 let lockY=0;
-const inOv=t=>C.contains(t)&&C.scrollHeight>C.clientHeight+1;
+const inOv=t=>{if(!cur||!cur.contains(t))return false;for(let e=t;e&&e!==cur.parentNode;e=e.parentElement){if(e.scrollHeight>e.clientHeight+1&&/auto|scroll/.test(getComputedStyle(e).overflowY))return true}return false};
 const stopWheel=e=>{if(!inOv(e.target))e.preventDefault()};
 const KEYS={' ':1,PageUp:1,PageDown:1,Home:1,End:1,ArrowUp:1,ArrowDown:1};
 const stopKey=e=>{if(KEYS[e.key]&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName||'')&&!inOv(e.target))e.preventDefault()};
@@ -148,19 +115,25 @@ const holdY=()=>{if(window.scrollY!==lockY)window.scrollTo(0,lockY)};
 function lock(o){const f=o?addEventListener:removeEventListener;
   f('wheel',stopWheel,{passive:false});f('touchmove',stopWheel,{passive:false});f('keydown',stopKey);f('scroll',holdY,{passive:true});
   if(o)lockY=window.scrollY;else holdY();UI.frozen=o}
-function gtSet(o){if(o===gtOpen)return;gtOpen=o;lock(o);
-  [...D.body.children].forEach(el=>{if(el!==C&&el.tagName!=='SCRIPT'&&el.tagName!=='STYLE')el.inert=o});
-  C.inert=!o;C.classList.toggle('is-active',o);D.body.classList.toggle('bn-gtopen',o);
-  if(o){gtFrom=D.activeElement;setTimeout(()=>(closeBtn||C).focus({preventScroll:true}),60);if(UI.scramble)UI.scramble(C.querySelector('h2'))}
+function ovSet(C){if(C===cur)return;
+  const was=cur;
+  if(was){was.inert=true;was.classList.remove('is-active')}
+  if(!!C!==!!was){lock(!!C);[...D.body.children].forEach(el=>{if(!OV.includes(el)&&el.tagName!=='SCRIPT'&&el.tagName!=='STYLE')el.inert=!!C})}
+  cur=C;D.body.classList.toggle('bn-gtopen',!!C);
+  if(C){if(!was)gtFrom=D.activeElement;C.inert=false;C.scrollTop=0;{const bx=C.querySelector('.contact-box');if(bx)bx.scrollTop=0}C.classList.add('is-active');
+    setTimeout(()=>(bn('close',C)||C).focus({preventScroll:true}),60);if(UI.scramble)UI.scramble(C.querySelector('h2'))}
   else if(gtFrom&&gtFrom.focus)gtFrom.focus({preventScroll:true})}
-if(closeBtn)closeBtn.addEventListener('click',e=>{e.preventDefault();gtSet(false)});
-C.addEventListener('click',e=>{if(e.target===C)gtSet(false)});
-addEventListener('keydown',e=>{if(e.key==='Escape'&&gtOpen)gtSet(false)});
-/* "Get in touch" links (carousel item #contact, nav mailto) open the overlay instead of the mail app */
-D.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a');if(!a||C.contains(a))return;
-  const h=a.getAttribute('href')||'';if(h==='#contact'||(/^mailto:/i.test(h)&&/get in touch/i.test(a.textContent))){e.preventDefault();gtSet(true)}},true);
+OV.forEach(C=>{const cb=bn('close',C);if(cb)cb.addEventListener('click',e=>{e.preventDefault();ovSet(null)});
+  C.addEventListener('click',e=>{if(e.target===C)ovSet(null)})});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)ovSet(null)});
+D.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a,[aria-controls]');if(!a)return;
+  const ac=a.getAttribute('aria-controls')||'',h=a.getAttribute('href')||'';let T=null;
+  if(/^(contact|imprint|privacy)$/.test(ac))T=qs('#'+ac);
+  else if(/^#(contact|imprint|privacy)$/.test(h))T=qs(h);
+  else if(/^mailto:/i.test(h)&&/get in touch/i.test(a.textContent)&&!(cur&&cur.contains(a)))T=qs('#contact');
+  if(T&&OV.includes(T)){e.preventDefault();ovSet(T)}},true);
+const hs=location.hash;if(/^#(imprint|privacy)$/.test(hs)&&qs(hs))setTimeout(()=>ovSet(qs(hs)),0);
 }
-
 function boot(){
   if(window.__bnBooted)return;window.__bnBooted=1;
   const st=D.createElement('style');st.id='bn-scene-css';st.textContent=CSS;D.head.appendChild(st);
@@ -168,39 +141,33 @@ function boot(){
   const cards=['clients','advisors','partners'].map(k=>qs('[data-station="'+k+'"]'));
   cards.forEach((c,i)=>{const n=c&&c.querySelector('.cc-station-num');if(n&&!n.querySelector('svg'))n.insertAdjacentHTML('afterbegin',mini(i))});
   const els={scene:qs('.main'),hero:qs('.hero'),stations:qs('#stations'),about:qs('#about')};
-  if(NO3D||!webglOK()||cards.some(c=>!c)||Object.values(els).some(e=>!e)){HTML.classList.remove('bn-3d');hideLoader();return}   // fallback: plain Webflow page
+  if(NO3D||!webglOK()||cards.some(c=>!c)||Object.values(els).some(e=>!e)){HTML.classList.remove('bn-3d');hideLoader();return}
   const L=makeLoader();
   const bail=e=>{HTML.classList.remove('bn-3d');L.kill();
     D.querySelectorAll('[data-bn=hint],[data-bn=progress],[data-bn=sound]').forEach(el=>el.classList.remove('is-active'));
     const lk=bn('links');if(lk){lk.style.opacity='';lk.inert=false}
     [els.hero,els.hero.firstElementChild,bn('hint')].forEach(x=>{if(x){x.style.opacity='';x.style.visibility=''}});const c=qs('.bn-canvas');if(c)c.remove();
     console.warn('[beyondNAO] 3D scene off:',e)};
-  const guard=setTimeout(()=>bail('timeout'),12000);   // never keep the page behind the loader
+  const guard=setTimeout(()=>bail('timeout'),12000);
   (async()=>{try{
     if(!window.THREE)await loadScript(CDN.three);
-    if(!window.gsap)await loadScript(CDN.gsap);
-    if(!window.ScrollTrigger)await loadScript(CDN.st);
     gsap.registerPlugin(ScrollTrigger);
     const api=await start(els,cards);
     clearTimeout(guard);
     await L.finish();
-    /* loader fades out (0.8s) while the logo intro starts, as in the prototype */
     if(L.el)gsap.to(L.el,{autoAlpha:0,duration:.8,ease:'power1.out',onComplete:()=>L.kill()});else L.kill();
     api.playIntro();
   }catch(e){clearTimeout(guard);bail(e)}})();
 }
 if(D.body&&qs('.footer-bar, #contact'))boot();else ready(boot);
-
-/* ================================================================================== */
 async function start(E,CARDS){
-const yieldTask=()=>new Promise(r=>setTimeout(r,0));   // split the scene build into short tasks (no long main-thread block)
+const yieldTask=()=>new Promise(r=>setTimeout(r,0));
 const THREE=window.THREE;
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const VA=a=>V(a[0],a[1],a[2]);
 const mob=innerWidth<820;
 const rmq=matchMedia('(prefers-reduced-motion: reduce)');let reduce=rmq.matches;
-
-/* ---------- DOM: canvas; the HUD and end-screen elements already exist in Webflow ---------- */
+const lsq=matchMedia('(orientation:landscape) and (max-height:500px)');
 const cv=D.createElement('canvas');cv.className='bn-canvas';cv.setAttribute('aria-hidden','true');D.body.prepend(cv);
 const hint=bn('hint'),prog=bn('progress'),pfill=bn('progress-bar'),links=UI.links;
 [hint,prog].forEach(el=>el&&el.classList.add('is-active'));
@@ -208,11 +175,9 @@ const aboutBox=E.about.firstElementChild;
 const heroBox=E.hero.firstElementChild;
 const titles=CARDS.map(c=>c.querySelector('h2,h3'));
 const aboutTitle=E.about.querySelector('h2');
-
-/* ---------- renderer / scene ---------- */
 const BG=0xF5F5F5;
 const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:false,powerPreference:'high-performance'});
-const DPR_MAX=Math.min(devicePixelRatio,innerWidth<820?1.5:(screen.width*screen.height*devicePixelRatio*devicePixelRatio>5e6)?1.75:2);let dpr=DPR_MAX;
+const DPR_MAX=Math.min(devicePixelRatio,(screen.width*screen.height*devicePixelRatio*devicePixelRatio>5e6)?1.75:2);let dpr=DPR_MAX;
 renderer.setPixelRatio(dpr);
 renderer.setClearColor(BG,1);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -223,12 +188,10 @@ scene.fog=new THREE.Fog(BG,30,90);
 const cam=new THREE.PerspectiveCamera(3,1,0.1,400);
 scene.add(new THREE.HemisphereLight(0xffffff,0x2a2a2a,0.35));
 const sun=new THREE.DirectionalLight(0xffffff,1.15);
-sun.position.set(-8,11,5);sun.castShadow=true;sun.shadow.mapSize.set(mob?1024:2048,mob?1024:2048);
+sun.position.set(-8,11,5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:4,far:30});sun.shadow.radius=14;sun.shadow.bias=-0.0008;sun.shadow.normalBias=0.03;
 scene.add(sun);
 const rim=new THREE.DirectionalLight(0xffffff,0.12);rim.position.set(6,3,-6);scene.add(rim);
-
-/* ---------- logo: icon bars + wordmark ---------- */
 const root=new THREE.Group();scene.add(root);
 const pyr=new THREE.Group();root.add(pyr);
 const logo=new THREE.Group();root.add(logo);
@@ -250,9 +213,7 @@ const iconMat=new THREE.MeshStandardMaterial({color:0x000000,roughness:.48,metal
 function capsule(r,ya,yb,m){const len=Math.max(ya-yb,.0001);const mesh=new THREE.Mesh(new THREE.CapsuleGeometry(r*S,len,8,20),m);mesh.castShadow=true;mesh.position.y=(ya+yb)/2;return mesh}
 const iconBars=BARS.map(([bx,y1,y2,k1,k2],i)=>{const h=new THREE.Group();h.position.set(X(bx),YB,0);
   const t=capsule((i===4?2.00988:1.76615)/2,Y(y1)-YB,Y(y2)-YB,iconMat),k=capsule(3.97384/2,Y(k1)-YB,Y(k2)-YB,iconMat);h.add(t,k);icon.add(h);return {h,d:Math.abs(i-4)}});
-
 await yieldTask();
-/* ---------- pyramid: three corner pieces (Clients left, Advisors back, Partners right) ---------- */
 const PL=VA(pL),PRt=VA(pR),PBk=VA(pK),PA=VA(pA);
 const md=(a,b)=>a.clone().add(b).multiplyScalar(.5);
 function outward(pos){
@@ -263,7 +224,6 @@ function outward(pos){
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();return g}
 function quadPyr(a,b,c,d,e){const P=[a,b,c,d,e],F=[[0,1,2],[0,2,3],[0,3,4],[0,4,1],[1,3,2],[1,4,3]];const pos=[];F.forEach(f=>f.forEach(i=>pos.push(P[i].x,P[i].y,P[i].z)));return outward(pos)}
 const BASE_COL=new THREE.Color(0xDADADA),GREEN=new THREE.Color(0x0A3D2C).convertSRGBToLinear(),GREEN_EM=new THREE.Color(0x00281B).convertSRGBToLinear().multiplyScalar(.9);
-/* FIX: the solids are transparent from the start (no material switch, no shader recompile while dissolving) */
 const solidMat=()=>new THREE.MeshLambertMaterial({color:0xDADADA,transparent:true,opacity:1,side:THREE.FrontSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:2});
 const lineMat=()=>new THREE.LineBasicMaterial({color:0x111111,transparent:true,opacity:0});
 const dotGeo=new THREE.SphereGeometry(.035,10,8);
@@ -293,14 +253,9 @@ const bundles=[
   piece([PA,PRt,md(PRt,PBk),V(0,PB,0),md(PRt,PL)],2)];
 bundles.forEach(B=>{const v=[PL,PBk,PRt][B.k];B.out=V(v.x,0,v.z).normalize()});
 const wholeWire=wire([PL,PRt,PBk,PA],V(0,(PB*3+PT)/4,0),1.28,null);wholeWire.g.position.set(0,(PB*3+PT)/4,0);pyr.add(wholeWire.g);
-
 await yieldTask();
-/* ---------- floor shadow ---------- */
 const shadowPlane=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.ShadowMaterial({opacity:.05,depthWrite:false}));
 shadowPlane.rotation.x=-Math.PI/2;shadowPlane.position.y=FY;shadowPlane.receiveShadow=true;scene.add(shadowPlane);
-
-/* ---------- finale: pyramid dissolves into particles that form the icon ----------
-   FIX: the morph runs in the vertex shader. The CPU only samples start/end points once (idle, before use). */
 function sampleMeshes(meshes,n){
   const tris=[];let tot=0;
   meshes.forEach(m=>{m.updateMatrixWorld(true);const g=m.geometry,P=g.attributes.position,I=g.index,cnt=I?I.count:P.count;
@@ -312,7 +267,7 @@ function sampleMeshes(meshes,n){
     const [A,B,C]=tris[lo];let u=Math.random(),v=Math.random();if(u+v>1){u=1-u;v=1-v}
     out[i*3]=A.x+(B.x-A.x)*u+(C.x-A.x)*v;out[i*3+1]=A.y+(B.y-A.y)*u+(C.y-A.y)*v;out[i*3+2]=A.z+(B.z-A.z)*u+(C.z-A.z)*v}
   return out}
-const PN=mob?1600:5200;
+const PN=mob?2600:5200;
 const pgeo=new THREE.BufferGeometry();
 {const del=new Float32Array(PN),ph=new Float32Array(PN);for(let i=0;i<PN;i++){del[i]=Math.random()*.45;ph[i]=Math.random()*6.283}
  pgeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(PN*3),3));pgeo.setAttribute('aTgt',new THREE.BufferAttribute(new Float32Array(PN*3),3));
@@ -341,13 +296,9 @@ function prepParticles(){
   pyr.scale.setScalar(save[0]);bundles.forEach((B,i)=>{B.g.position.copy(save[1][i][0]);B.g.rotation.copy(save[1][i][1]);B.g.scale.copy(save[1][i][2])});
   logo.scale.setScalar(save[2]);logo.position.set(save[3],save[4],0);iconBars.forEach((b,i)=>b.h.scale.y=save[5][i]);root.rotation.copy(save[6]);root.scale.setScalar(save[7]);
 }
-
 await yieldTask();
-/* ---------- hover rings ---------- */
 const rings=[0,1,2].map(()=>{const m=new THREE.Mesh(new THREE.RingGeometry(.996,1,160),new THREE.MeshBasicMaterial({color:0x0F0E0D,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=FY+.004;m.visible=false;scene.add(m);return m});
-
-/* ---------- dust (GPU) ---------- */
-const DN=mob?220:800;
+const DN=mob?350:800;
 {const p=new Float32Array(DN*3),sp=new Float32Array(DN),ph=new Float32Array(DN);
  for(let i=0;i<DN;i++){p[i*3]=(Math.random()-.5)*40;p[i*3+1]=Math.random()*12;p[i*3+2]=(Math.random()-.5)*40;sp[i]=.06+Math.random()*.2;ph[i]=i}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('aSp',new THREE.BufferAttribute(sp,1));g.setAttribute('aPh',new THREE.BufferAttribute(ph,1));
@@ -356,8 +307,6 @@ const DN=mob?220:800;
    vertexShader:'attribute float aSp,aPh;uniform float uT,uFY,uScale;\n#include <fog_pars_vertex>\nvoid main(){vec3 p=position;p.y=uFY+mod(p.y+aSp*uT*.25,12.);p.x+=sin(uT*.2+aPh)*.1;vec4 mvPosition=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mvPosition;gl_PointSize=.03*uScale/-mvPosition.z;\n#include <fog_vertex>\n}',
    fragmentShader:'\n#include <fog_pars_fragment>\nvoid main(){vec2 c=gl_PointCoord-.5;if(length(c)>.5)discard;gl_FragColor=vec4(vec3(.647),.5);\n#include <encodings_fragment>\n#include <fog_fragment>\n}'});
  const d=new THREE.Points(g,dustMat);d.frustumCulled=false;scene.add(d)}
-
-/* ---------- stippled pyramid landscape behind everything (GPU, built once per size) ---------- */
 const landMat=new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,
   uniforms:{uMouse:{value:new THREE.Vector2()},uRes:{value:new THREE.Vector2(1,1)},uT:{value:0},uDpr:{value:1},uShift:{value:0},uAmp:{value:reduce?0:1}},
   vertexShader:'attribute float aS;attribute float aPh;attribute float aD;uniform vec2 uRes,uMouse;uniform float uT,uDpr,uShift,uAmp;void main(){float a=uAmp*(.9+2.2*aD);float sp=.7+.5*fract(aPh*3.7);vec2 q=position.xy+a*vec2(sin(uT*.9*sp+aPh)+.55*sin(uT*2.1*sp+aPh*2.7)+.3*sin(uT*4.3+aPh*5.1),cos(uT*.8*sp+aPh*1.7)+.55*cos(uT*1.9*sp+aPh*3.1)+.3*cos(uT*3.7+aPh*4.3));q+=uMouse*(4.+26.*aD);q.y+=uShift*(.25+aD);gl_Position=vec4(q.x/uRes.x*2.-1.,1.-q.y/uRes.y*2.,0.,1.);gl_PointSize=max(aS,1.5)*uDpr;}',
@@ -381,18 +330,16 @@ function buildLand(){const W=innerWidth,Hh=innerHeight+40;let sd=23;const rnd=()
     if(rnd()<dens*.55){P.push(x,y,0);Sz.push(R.rad*(.8+rnd()*.5));F.push(rnd()*6.283);Dp.push(R.z)}}
   landGeo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));landGeo.setAttribute('aS',new THREE.Float32BufferAttribute(Sz,1));landGeo.setAttribute('aPh',new THREE.Float32BufferAttribute(F,1));landGeo.setAttribute('aD',new THREE.Float32BufferAttribute(Dp,1));
   landMat.uniforms.uRes.value.set(W,innerHeight);landMat.uniforms.uDpr.value=renderer.getPixelRatio()}
-
 await yieldTask();
-/* ---------- camera ---------- */
 const DEG=Math.PI/180;
 const FOC=[[.25,.44],[.48,.60],[.64,.76]];
+const PORTRAIT_SHRINK=1.11;
 const FRONT={pos:V(0,0,120),look:V(0,0,0),fov:2.8};
 const rig=(r,h,look,fov,az)=>({pos:V(Math.sin(az)*r,h,Math.cos(az)*r),look,fov});
 const CK=[{p:.07,c:rig(16,2.4,V(0,.1,0),36,.85)},{p:.17,c:rig(15,2.3,V(0,.1,0),36,1.0)},{p:.24,c:rig(15.5,2.4,V(0,0,0),36,1.12)},
   {p:.36,c:rig(17,3,V(0,0,0),36,.62)},{p:.54,c:rig(17,3.2,V(0,0,0),36,.85)},{p:.70,c:rig(17,3,V(0,0,0),36,1.08)},
   {p:.80,c:rig(17,3.6,V(0,-.2,0),36,1.25)},{p:.885,c:rig(19,4.4,V(0,-.2,0),36,1.35)}];
 const CPOS=new THREE.CatmullRomCurve3(CK.map(k=>k.c.pos),false,'centripetal'),CLOOK=new THREE.CatmullRomCurve3(CK.map(k=>k.c.look),false,'centripetal');
-/* FIX: progress -> curve parameter through a monotone cubic (no speed jumps at the keyframes) */
 const KP=CK.map(k=>k.p),KI=CK.map((k,i)=>i/(CK.length-1));
 const KM=(()=>{const n=KP.length,d=[],m=new Array(n);for(let i=0;i<n-1;i++)d.push((KI[i+1]-KI[i])/(KP[i+1]-KP[i]));
   m[0]=d[0];m[n-1]=d[n-2];for(let i=1;i<n-1;i++)m[i]=d[i-1]*d[i]<=0?0:2/(1/d[i-1]+1/d[i]);return m})();
@@ -402,7 +349,6 @@ function curveU(p){p=cl(p,KP[0],KP[KP.length-1]);let i=0;while(i<KP.length-2&&p>
 const _r=V(0,0,0),Y_UP=V(0,1,0);
 function at(p,t){const u=cl(curveU(p));const pos=CPOS.getPoint(u),look=CLOOK.getPoint(u);
   _r.copy(pos).sub(look).applyAxisAngle(Y_UP,reduce?0:Math.sin(t*.12)*.1);return {pos:look.clone().add(_r),look,fov:36}}
-/* FIX: dolly zoom with even change of perspective: interpolate tan(fov/2) and the framed size in log space */
 function blend(a,b,t){
   const ta=Math.tan(a.fov*DEG/2),tb=Math.tan(b.fov*DEG/2);
   const da=a.pos.distanceTo(a.look),db=b.pos.distanceTo(b.look);
@@ -411,36 +357,51 @@ function blend(a,b,t){
   const dir=a.pos.clone().sub(a.look).normalize().lerp(b.pos.clone().sub(b.look).normalize(),t).normalize();
   return {pos:look.clone().add(dir.multiplyScalar(hh/tt)),look,fov:2*Math.atan(tt)/DEG}}
 function camAt(p,t){
-  if(p<.07)return blend(FRONT,at(p,t),sm(.006,.07,p));
+  if(p<.07)return blend(FRONT,at(p,t),sm(.02,.07,p));
   if(p<.885)return at(p,t);
   return blend(at(.885,t),FRONT,sm(.885,.928,p));
 }
-
-/* ---------- scroll: native scroll over .main (800vh in 3D mode), mapped onto the scene's 0..1 progress ----------
-   Timing in viewport heights from the top of main (700vh of scroll). */
-const SEG=[[0,0],[1,.20],[4,.80],[5.2,.875],[7,1]];
-let anchors=[[0,0],[1,1]],target=0,cur=0;
+const SEG=[[0,0],[7.5,1]];
+const END_BUF=.4;
+let anchors=[[0,0],[1,1]],target=0,cur=0,capY=Infinity;
 const docTop=el=>el.getBoundingClientRect().top+scrollY;
-let rects={cards:[0,0,0],about:0,vh:innerHeight};
+let rects={cards:[0,0,0],about:0,hero:0,vh:innerHeight};
 function measure(){
-  const vh=innerHeight,st=docTop(E.scene),range=Math.max(1,E.scene.offsetHeight-vh),k=range/(SEG[SEG.length-1][0]*vh);
+  const vh=innerHeight,st=docTop(E.scene),vMax=Math.max(vh,HTML.clientHeight,window.visualViewport?visualViewport.height:0),
+    range=Math.max(1,Math.min(E.scene.offsetHeight-vh,HTML.scrollHeight-vMax-st,capY-st)-END_BUF*vh),k=range/(SEG[SEG.length-1][0]*vh);
   anchors=SEG.map(([v,p])=>[st+v*vh*k,p]);
-  rects={cards:CARDS.map(c=>c.getBoundingClientRect().top-14),about:aboutBox.getBoundingClientRect().top,vh};
+  rects={cards:CARDS.map(c=>c.getBoundingClientRect().top-14),about:aboutBox.getBoundingClientRect().top,hero:(E.hero.querySelector('.cc-hero-flow')||heroBox).getBoundingClientRect().top,vh};
 }
 function progressAt(y){if(y<=anchors[0][0])return 0;for(let i=1;i<anchors.length;i++){const [y0,p0]=anchors[i-1],[y1,p1]=anchors[i];if(y<=y1)return lerp(p0,p1,cl((y-y0)/(y1-y0)))}return 1}
 ScrollTrigger.addEventListener('refresh',measure);
+{let rT=0;const re=()=>{clearTimeout(rT);rT=setTimeout(()=>{capY=Infinity;measure();if(!UI.frozen)target=progressAt(scrollY)},60)};addEventListener('resize',re);window.visualViewport&&visualViewport.addEventListener('resize',re)}
 ScrollTrigger.create({trigger:D.body,start:0,end:'max',onUpdate:()=>{if(!UI.frozen)target=progressAt(scrollY)}});
-
-/* ---------- pointer ---------- */
+const TOUCH_MODE=((location.search.match(/[?&]touch=(native|proto)\b/)||[])[1])||(ME&&ME.getAttribute('data-touch'))||'proto';
+const NT=TOUCH_MODE!=='proto'&&matchMedia('(pointer:coarse)').matches;
+if(NT){E.scene.style.height='441vh';measure()}
+let tv=0,tY=null,lastTY=0,vy=scrollY,skipT=false,tEl=null,tvE=0;
+const scrollBox=t=>{const el=t&&t.closest&&t.closest('[data-station] .cc-station-body,.cc-about-flow');return el&&el.scrollHeight>el.clientHeight+1?el:null};
+const eat=(el,d)=>{if(!el)return d;const b=el.scrollTop,m=el.scrollHeight-el.clientHeight;el.scrollTop=cl(b+d,0,m);return d-(el.scrollTop-b)};
+const maxY=()=>Math.max(0,HTML.scrollHeight-innerHeight);
+const go=d=>{const n=cl(vy+d,0,maxY());if(n===vy){tv=0;return}vy=n;window.scrollTo(0,vy);
+  const a=scrollY;if(d>0&&a<vy-1){vy=a;tv=0;if(a<capY-1){capY=a;measure()}if(!UI.frozen)target=progressAt(a)}};
+addEventListener('wheel',e=>{if(UI.frozen||e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+  {const el=scrollBox(e.target);if(el&&(e.deltaY>0?el.scrollTop<el.scrollHeight-el.clientHeight-1:el.scrollTop>0))return}e.preventDefault();
+  const d=e.deltaY*(e.deltaMode===1?32:e.deltaMode===2?innerHeight:1);tv=0;go(cl(d,-140,140))},{passive:false});
+addEventListener('touchstart',e=>{tv=0;tvE=0;vy=scrollY;tEl=scrollBox(e.target);if(NT||UI.frozen||e.touches.length>1){tY=null;return}
+  skipT=!!(e.target.closest&&e.target.closest('.scene-links,.contact-overlay'));tY=lastTY=e.touches[0].clientY},{passive:true});
+addEventListener('touchmove',e=>{if(tY===null||skipT||UI.frozen||e.touches.length>1)return;e.preventDefault();
+  const y=e.touches[0].clientY;let d=lastTY-y;lastTY=y;
+  if(tEl){const r=eat(tEl,d);tvE=d-r;if(Math.abs(r)<.01){tv=0;return}d=r}else tvE=0;
+  d*=2.2;tv=d;go(d)},{passive:false});
+addEventListener('touchend',()=>{tY=null;if(skipT)tv=0},{passive:true});
+addEventListener('touchcancel',()=>{tY=null;tv=0},{passive:true});
+addEventListener('scroll',()=>{if(tY===null&&Math.abs(tv)<=.5)vy=scrollY},{passive:true});
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(9,9);let hv=0,hasPointer=false,pmoved=false,lastHits=[],mx=0,my=0,smx=0,smy=0;
 const hoverables=bundles.map(B=>B.mesh);
 addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;hasPointer=true;pmoved=true;ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5},{passive:true});
 D.addEventListener('pointerleave',()=>{hasPointer=false});
-
-/* ---------- scramble text (titles when a station is reached) ---------- */
 const GLY='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
-/* each letter sits in a fixed-width box (measured once in the final text) and words never break,
-   so the random glyphs can't change the line wrap while the title scrambles */
 function scrambleBoxes(el){if(el._bnc&&el.isConnected&&el.contains(el._bnc[0].s))return el._bnc;
   const txt=el.dataset.bnTxt||(el.dataset.bnTxt=el.textContent);el.textContent='';const ch=[];
   txt.split(/(\s+)/).forEach(part=>{if(!part)return;if(/^\s+$/.test(part)){el.appendChild(D.createTextNode(' '));return}
@@ -458,9 +419,6 @@ function scramble(el,ms=700){if(!el||reduce)return;const txt=el.dataset.bnTxt||(
     for(let i=0;i<n;i++){const o=ch[i];o.s.textContent=(k>=1||i<k*n)?o.c:GLY[(Math.random()*GLY.length)|0]}
     if(k<1)el._sr=requestAnimationFrame(f)})()}
 UI.scramble=scramble;
-
-/* ---------- sound: Webflow button [data-bn=sound] with the custom attribute data-music="https://…" ----------
-   The button stays hidden until a URL is set. Music starts only after a click, fades in and out, loops. */
 {const btn=bn('sound'),src=((btn&&btn.getAttribute('data-music'))||MUSIC).trim();
  if(btn&&src){let on=false,fr=0,music=null;btn.classList.add('is-active');
   const wave=bn('sound-wave',btn),lbl=bn('sound-label',btn);
@@ -472,48 +430,41 @@ UI.scramble=scramble;
   function draw(){if(lbl)lbl.textContent='Sound: '+(on?'On':'Off');btn.setAttribute('aria-pressed',String(on));
     if(wave)wave.setAttribute('d',on?'M11 4c1.3 1.6 1.3 4.4 0 6M13.2 2.4c2.3 2.6 2.3 6.6 0 9.2':'M11 4.5l4 5M15 4.5l-4 5')}
  }}
-
-/* ---------- resize ---------- */
 function resize(){renderer.setPixelRatio(dpr);renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
   dustMat.uniforms.uScale.value=innerHeight*renderer.getPixelRatio()/(2*Math.tan(36*DEG/2))}
-let landT=0;let kW=1;const wBox=new THREE.Box3(),wV=new THREE.Vector3();
+let landT=0;let kW=1,kInit=false,sideV=0,sideInit=false;const wBox=new THREE.Box3(),wV=new THREE.Vector3();
 addEventListener('resize',()=>{resize();clearTimeout(landT);landT=setTimeout(buildLand,200)});
 rmq.addEventListener&&rmq.addEventListener('change',e=>{reduce=e.matches;landMat.uniforms.uAmp.value=reduce?0:1;pmat.uniforms.uWob.value=reduce?0:1});
 pmat.uniforms.uWob.value=reduce?0:1;
-
-/* ---------- style writes only when a value changes ---------- */
 const memo=new Map();
 const setS=(el,prop,v)=>{let m=memo.get(el);if(!m)memo.set(el,m={});if(m[prop]!==v){m[prop]=v;el.style[prop]=v}};
 const q3=v=>Math.round(v*1000)/1000;
-
-/* ---------- loop ---------- */
 const clock=new THREE.Clock();let lastShown=[false,false,false],aboutShown=false;
-/* ---------- start animation (GSAP timeline, timings as in the prototype) ----------
-   bars grow from the centre out (0.75s each, 60ms stagger), the icon slides left (0.95s-1.65s),
-   then the wordmark letters fade in one after another (from 1.2s, 40ms stagger) */
 const SMOOTH=u=>u*u*(3-2*u);
 const INTRO={ui:{v:0},on:0,bars:iconBars.map(()=>({s:0})),shift:{v:0},lets:letters.map(()=>({v:0}))};
 function playIntro(){
   INTRO.on=1;
   if(reduce){INTRO.ui.v=1;INTRO.bars.forEach(b=>b.s=1);INTRO.shift.v=1;INTRO.lets.forEach(l=>l.v=1);return}
   const tl=gsap.timeline();
-  tl.to(INTRO.ui,{v:1,duration:.8,ease:'power1.out'},0);   // with the loader fade-out
+  tl.to(INTRO.ui,{v:1,duration:.8,ease:'power1.out'},0);
   iconBars.forEach((b,i)=>tl.to(INTRO.bars[i],{s:1,duration:.75,ease:'power2.inOut'},b.d*.06));
   tl.to(INTRO.shift,{v:1,duration:.7,ease:SMOOTH},.95);
   INTRO.lets.forEach((l,i)=>tl.to(l,{v:1,duration:.35,ease:SMOOTH},1.2+i*.04));
   return tl}
 let ftAcc=0,ftN=0,adaptT=0;
-function frame(){
+const DBG=/[?&]bndebug\b/.test(location.search)&&D.createElement('div');
+if(DBG){DBG.style.cssText='position:fixed;top:0;left:0;z-index:99999;background:rgba(0,0,0,.75);color:#0f0;font:11px/1.3 monospace;padding:4px 6px;pointer-events:none;white-space:pre';D.body.appendChild(DBG)}
+let dbgT=0;
+function frame(){const LS=lsq.matches;
+  if(DBG&&(dbgT++%6===0)){const vv=window.visualViewport;DBG.textContent='p '+(cur*100).toFixed(1)+'% target '+(target*100).toFixed(1)+'%\nscrollY '+Math.round(scrollY)+' maxY '+Math.round(HTML.scrollHeight-innerHeight)+' end '+Math.round(anchors[anchors.length-1][0])+'\ninnerH '+innerHeight+' clientH '+HTML.clientHeight+' vvH '+(vv?Math.round(vv.height):'-')+' capY '+(capY===Infinity?'-':Math.round(capY))}
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
-  /* adaptive resolution: drop pixel ratio a step when frames stay slow */
   ftAcc+=dt;ftN++;if(ftN>=90){const avg=ftAcc/ftN;ftAcc=0;ftN=0;if(avg>.024&&dpr>1&&t-adaptT>2){dpr=Math.max(1,dpr-.25);adaptT=t;resize();landMat.uniforms.uDpr.value=renderer.getPixelRatio()}}
-  /* phones: longer scroll track (1400vh) and a capped scene speed, so a touch fling does not race through the stations (closer to the prototype) */
-  {let d=(target-cur)*(1-Math.exp(-dt*7));if(mob&&!reduce){const mx=dt*.2;d=Math.max(-mx,Math.min(mx,d))}cur=reduce?target:cur+d}
+  if(tY===null&&Math.abs(tv)>.5&&!UI.frozen){tv*=Math.pow(.004,dt);go(tv*dt*60*.9)}
+  if(tY===null&&tEl&&Math.abs(tvE)>.3){tvE*=Math.pow(.03,dt);if(Math.abs(eat(tEl,tvE*dt*60))>.01)tvE=0}
+  cur=reduce?target:cur+(target-cur)*(1-Math.pow(.92,dt*60));
   if(Math.abs(target-cur)<1e-5)cur=target;
   const p=cur;
   smx+=(mx-smx)*cl(dt*3);smy+=(my-smy)*cl(dt*3);
-
-
   const u=sm(.008,.06,p)*(1-sm(.88,.92,p));
   const away=sm(.15,.23,p)*(1-sm(.78,.84,p));
   const keep0=1-sm(.44,.49,p);
@@ -521,11 +472,8 @@ function frame(){
   const whole=(1-away)*(1-dis);
   const focus=FOC.map(([a,b])=>sm(a,a+.05,p)*(1-sm(b,b+.05,p)));
   const end=sm(.89,.93,p)*(1-sm(.978,.995,p));
-
   root.rotation.set(0,0,0);
   root.scale.setScalar(1+(reduce?0:end*Math.sin(t*1.6)*.012));
-
-  /* logo: builds once on start (icon, then slides left, wordmark), fades on scroll, returns at the end */
   const endZ=p>.5,Lw=endZ?sm(.925,.94,p):INTRO.on*(1-sm(.002,.02,p));
   const endK=endZ?lerp(1.9,1,hb(sm(.948,.978,p))):1;logo.scale.setScalar(LOGO_K*endK);
   logo.position.x=LOGO_SHIFT*LOGO_K*(endZ?hb(sm(.948,.978,p)):INTRO.shift.v);logo.position.y=.7;
@@ -546,74 +494,63 @@ function frame(){
     B.w.m.opacity=.7*f;B.w.cm.opacity=.35*f;B.w.dm.opacity=f;B.w.g.visible=f>.004;
   });
   wholeWire.m.opacity=.6*whole;wholeWire.cm.opacity=.3*whole;wholeWire.dm.opacity=whole;wholeWire.g.visible=whole>.004;
-
-  /* hover pulse */
   if(pmoved){pmoved=false;cam.updateMatrixWorld();ray.setFromCamera(ndc,cam);lastHits=hasPointer&&!reduce?ray.intersectObjects(hoverables.filter(m=>m.parent.visible&&m.material.opacity>.3),false):[]}
   hv+=((lastHits.length?1:0)-hv)*cl(dt*6);
   const anyF=Math.max(...focus);
   rings.forEach((r,i)=>{const ph=(t*.4+i/3)%1;const base=lerp(5.5,2.4,anyF);const op=u>.5?.14*hv*(1-ph):0;
     const s=base*(1+ph*1.3);r.scale.set(s,s,s);r.material.opacity=op;r.visible=op>.002});
-
   dustMat.uniforms.uT.value=reduce?0:t;
-
-  /* particles (shader) */
   const pv=sm(.87,.885,p)*(1-sm(.93,.945,p));
   if(pv>0&&!partsReady)prepParticles();
   parts.visible=pv>.001;pmat.uniforms.uOp.value=.85*pv;pmat.uniforms.uFm.value=sm(.88,.925,p);pmat.uniforms.uT.value=t;
-
-  /* camera + framing: keep the object in the free area above the text that is showing */
   const c=camAt(p,t);
-  const Hh=innerHeight,W=innerWidth,top=72;let bot=Hh-64;
+  const Hh=innerHeight,W=innerWidth,top=LS?84:72;let bot=Hh-64;
   let lv=0,lt=bot;CARDS.forEach((L,k)=>{const v=sm(.6,1,focus[k]);if(v>lv){lv=v;lt=rects.cards[k]}});
-  bot=lerp(bot,lt-18,lv);
-  const aoV=sm(.80,.83,p)*(1-sm(.87,.89,p));if(aoV>0)bot=lerp(bot,rects.about-12,aoV);
+  const aoV=sm(.80,.83,p)*(1-sm(.87,.89,p));
+  sideV=LS?sm(.025,.06,p)*(1-sm(.86,.9,p)):0;
+  const colR=Math.min(56,Math.max(20,W*.04))+Math.min(W*.44,448),sideX=Math.max(0,(colR+W-Math.min(56,Math.max(20,W*.04)))/2-W/2)*sideV;
+  if(LS){lv=0;const hv=1-sm(.03,.06,p);if(hv>0&&rects.hero>top+40){bot=lerp(bot,rects.hero-10,hv);lv=hv}}else{bot=lerp(bot,lt-18,lv);if(aoV>0)bot=lerp(bot,rects.about-12,aoV)}
+  const aoF=LS?0:aoV;
   const lo=sm(.972,.99,p);
   const R=Math.max(120,bot-top),off=(Hh/2-(top+bot)/2);
-  {/* zoom out only as far as the tighter limit needs: width (portrait) or free height above the text; max instead of product keeps the pyramids large on phones */
-   const F=Math.max(Math.pow(Math.max(1,1.25/cam.aspect),.5),(Hh*(cam.aspect<1?.5:.62))/R*(lv>aoV?lv:aoV)+(1-Math.max(lv,aoV)));
+  {
+   const asp=cam.aspect*Math.max(.3,(W-2*sideX)/W);
+   const F=Math.max(Math.pow(Math.max(1,1.25/asp),.5),(Hh*(LS?.42:cam.aspect<1?.5:.62))/R*(lv>aoF?lv:aoF)+(1-Math.max(lv,aoF)));
    if(F>1.0001)c.pos=c.look.clone().add(c.pos.clone().sub(c.look).multiplyScalar(F))}
-  cam.setViewOffset(W,Hh,0,off,W,Hh);
-  if(cam.aspect<1){/* portrait: the visible pyramids stay inside the page side padding (measured from the unmouse-shifted camera, smoothed) */
+  cam.setViewOffset(W,Hh,-sideX,off,W,Hh);
+  if(cam.aspect<1){
    cam.position.copy(c.pos);cam.fov=c.fov;cam.updateProjectionMatrix();cam.lookAt(c.look);cam.updateMatrixWorld();
-   /* side padding like the nav (space/layout = clamp(1.25rem,4vw,3.5rem)); the big logo keeps 0.625rem more per side */
    const pad=Math.min(56,Math.max(20,W*.04));
    const fit=(px)=>{if(wBox.isEmpty())return 1;let x0=1,x1=-1;for(let i=0;i<8;i++){wV.set(i&1?wBox.max.x:wBox.min.x,i&2?wBox.max.y:wBox.min.y,i&4?wBox.max.z:wBox.min.z).project(cam);if(wV.z<1){x0=Math.min(x0,wV.x);x1=Math.max(x1,wV.x)}}
     const lim=1-2*px/W,e=Math.max(-x0,x1);return e>lim?Math.min(3,e/lim):1};
    wBox.makeEmpty();bundles.forEach(B=>{if(B.g.visible&&B.mat.opacity>.3){wBox.expandByObject(B.g);if(B.w.g.visible)wBox.expandByObject(B.w.g)}});
-   let need=fit(pad);
-   if(logo.visible){/* big logo: measured in its final layout (slid left, end scale 1), so the zoom does not breathe during the build */
+   let need=fit(pad)*PORTRAIT_SHRINK;
+   if(p<.03||p>.9){
     const sx=logo.scale.x,px=logo.position.x;logo.scale.setScalar(LOGO_K);logo.position.x=LOGO_SHIFT*LOGO_K;logo.updateMatrixWorld(true);
     wBox.makeEmpty();wBox.expandByObject(logo);logo.scale.setScalar(sx);logo.position.x=px;logo.updateMatrixWorld(true);
-    need=Math.max(need,fit(pad+10))}
+    need=Math.max(need,fit(pad+10)*PORTRAIT_SHRINK)}
+   if(!kInit){kW=need;kInit=true}
    kW+=(need-kW)*(reduce?1:cl(dt*5));
    if(kW>1.0001)c.pos=c.look.clone().add(c.pos.clone().sub(c.look).multiplyScalar(kW))}
   {const d=c.pos.distanceTo(c.look);scene.fog.near=Math.max(30,d*1.5);scene.fog.far=scene.fog.near+60}
   cam.position.copy(c.pos).add(V(smx*.7,-smy*.35,0).multiplyScalar(reduce?0:u*.9));
   cam.fov=c.fov;cam.updateProjectionMatrix();cam.lookAt(c.look);
-
   landMat.uniforms.uShift.value=-p*40;landMat.uniforms.uMouse.value.set(reduce?0:-smx,reduce?0:-smy);landMat.uniforms.uT.value=t;
   renderer.clear();renderer.render(bgScene,cam);renderer.render(scene,cam);
-
-  /* HUD + overlays */
-  /* H1, eyebrow and scroll hint fade in and out together: same value, timing and curve */
-  {const ho=INTRO.ui.v*(1-sm(.0,.07,p));const o=String(q3(ho));setS(heroBox,'opacity',o);if(hint){setS(hint,'opacity',o);setS(hint,'visibility',ho<.002?'hidden':'visible')}setS(E.hero,'visibility',ho<.002?'hidden':'visible')}
+  {const ho=INTRO.ui.v*(1-sm(.002,.02,p));const o=String(q3(ho));setS(heroBox,'opacity',o);if(hint){setS(hint,'opacity',o);setS(hint,'visibility',ho<.002?'hidden':'visible')}setS(E.hero,'visibility',ho<.002?'hidden':'visible')}
   if(pfill)setS(pfill,'transform','scaleX('+q3(p)+')');
-  CARDS.forEach((el,k)=>{const f=sm(.6,1,focus[k]);setS(el,'opacity',String(q3(f)));setS(el,'transform','translate(-50%,'+q3((1-f)*14)+'px)');
+  CARDS.forEach((el,k)=>{const f=sm(.6,1,focus[k]);setS(el,'opacity',String(q3(f)));setS(el,'transform','translate('+(LS?'0':'-50%')+','+q3((1-f)*14)+'px)');
     setS(el,'pointerEvents',f>.5?'auto':'none');
     if(f>.05&&!lastShown[k]){lastShown[k]=true;scramble(titles[k])}if(f<.01)lastShown[k]=false});
   const ao=aoV;setS(aboutBox,'opacity',String(q3(ao)));setS(aboutBox,'transform','translateY('+q3((1-ao)*20)+'px)');setS(aboutBox,'pointerEvents',ao>.5?'auto':'none');
   if(links){setS(links,'opacity',String(q3(lo)));if(links.inert!==(lo<.5))links.inert=lo<.5}
   if(ao>.3&&!aboutShown){aboutShown=true;scramble(aboutTitle)}if(ao<.01)aboutShown=false;
 }
-
 function tick(){frame()}
-
-/* ---------- warm-up: compile every shader before it is needed, prepare particles while idle ---------- */
 await yieldTask();
 resize();await yieldTask();buildLand();
 function warmUp(){try{parts.visible=true;rings.forEach(r=>r.visible=true);renderer.compile(scene,cam);renderer.compile(bgScene,cam);parts.visible=false;rings.forEach(r=>r.visible=false)}catch(e){}
   (window.requestIdleCallback||(f=>setTimeout(f,400)))(()=>prepParticles(),{timeout:2500})}
-
 HTML.classList.add('bn-3d');
 toTop();ScrollTrigger.refresh();measure();target=cur=progressAt(scrollY);
 await yieldTask();warmUp();await yieldTask();
