@@ -1,4 +1,4 @@
-/*! beyondNAO 3D scene v1.7.28 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.7.29 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
  *  behind them and only shows, hides and animates what is already on the page.
  *  Without WebGL, or if anything fails, the plain Webflow page remains.
@@ -434,19 +434,20 @@ function camAt(p,t){
 /* ---------- scroll: native scroll over .main (850vh in 3D mode), mapped onto the scene's 0..1 progress ----------
    Timing in viewport heights from the top of main (750vh of scroll). */
 const SEG=[[0,0],[7.5,1]]; /* linear over 7.5 viewport heights, as the prototype's LEN */
-let anchors=[[0,0],[1,1]],target=0,cur=0;
+let anchors=[[0,0],[1,1]],target=0,cur=0,capY=Infinity; /* capY: the lowest scroll end the browser really allowed (iOS toolbars) */
 const docTop=el=>el.getBoundingClientRect().top+scrollY;
 let rects={cards:[0,0,0],about:0,hero:0,vh:innerHeight};
 function measure(){
   /* end of the scene = the real end of the page scroll right now (Safari's toolbars change innerHeight) */
-  const vh=innerHeight,st=docTop(E.scene),range=Math.max(1,Math.min(E.scene.offsetHeight-vh,HTML.scrollHeight-vh-st)),k=range/(SEG[SEG.length-1][0]*vh);
+  const vh=innerHeight,st=docTop(E.scene),vMax=Math.max(vh,HTML.clientHeight,window.visualViewport?visualViewport.height:0),
+    range=Math.max(1,Math.min(E.scene.offsetHeight-vh,HTML.scrollHeight-vMax-st,capY-st)),k=range/(SEG[SEG.length-1][0]*vh);
   anchors=SEG.map(([v,p])=>[st+v*vh*k,p]);
   rects={cards:CARDS.map(c=>c.getBoundingClientRect().top-14),about:aboutBox.getBoundingClientRect().top,hero:(E.hero.querySelector('.cc-hero-flow')||heroBox).getBoundingClientRect().top,vh};
 }
 function progressAt(y){if(y<=anchors[0][0])return 0;for(let i=1;i<anchors.length;i++){const [y0,p0]=anchors[i-1],[y1,p1]=anchors[i];if(y<=y1)return lerp(p0,p1,cl((y-y0)/(y1-y0)))}return 1}
 ScrollTrigger.addEventListener('refresh',measure);
 /* toolbar show/hide on phones does not always trigger a ScrollTrigger refresh: re-measure on every resize */
-{let rT=0;const re=()=>{clearTimeout(rT);rT=setTimeout(()=>{measure();if(!UI.frozen)target=progressAt(scrollY)},60)};addEventListener('resize',re);window.visualViewport&&visualViewport.addEventListener('resize',re)}
+{let rT=0;const re=()=>{clearTimeout(rT);rT=setTimeout(()=>{capY=Infinity;measure();if(!UI.frozen)target=progressAt(scrollY)},60)};addEventListener('resize',re);window.visualViewport&&visualViewport.addEventListener('resize',re)}
 ScrollTrigger.create({trigger:D.body,start:0,end:'max',onUpdate:()=>{if(!UI.frozen)target=progressAt(scrollY)}});
 
 /* ---------- scroll input like the prototype ----------
@@ -463,7 +464,9 @@ let tv=0,tY=null,lastTY=0,vy=scrollY,skipT=false,tEl=null,tvE=0;
 const scrollBox=t=>{const el=t&&t.closest&&t.closest('[data-station] .cc-station-body,.cc-about-flow');return el&&el.scrollHeight>el.clientHeight+1?el:null};
 const eat=(el,d)=>{if(!el)return d;const b=el.scrollTop,m=el.scrollHeight-el.clientHeight;el.scrollTop=cl(b+d,0,m);return d-(el.scrollTop-b)};
 const maxY=()=>Math.max(0,HTML.scrollHeight-innerHeight);
-const go=d=>{const n=cl(vy+d,0,maxY());if(n===vy){tv=0;return}vy=n;window.scrollTo(0,vy)};
+const go=d=>{const n=cl(vy+d,0,maxY());if(n===vy){tv=0;return}vy=n;window.scrollTo(0,vy);
+  /* the browser stopped short of where we asked (Safari with its toolbar showing): that is the real end, so the scene ends there */
+  const a=scrollY;if(d>0&&a<vy-1){vy=a;tv=0;if(a<capY-1){capY=a;measure()}if(!UI.frozen)target=progressAt(a)}};
 addEventListener('wheel',e=>{if(UI.frozen||e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
   {const el=scrollBox(e.target);if(el&&(e.deltaY>0?el.scrollTop<el.scrollHeight-el.clientHeight-1:el.scrollTop>0))return}e.preventDefault();
   const d=e.deltaY*(e.deltaMode===1?32:e.deltaMode===2?innerHeight:1);tv=0;go(cl(d,-140,140))},{passive:false});
