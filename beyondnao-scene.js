@@ -1,4 +1,4 @@
-/*! beyondNAO 3D scene v1.7.25 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.7.26 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
  *  behind them and only shows, hides and animates what is already on the page.
  *  Without WebGL, or if anything fails, the plain Webflow page remains.
@@ -452,6 +452,12 @@ ScrollTrigger.create({trigger:D.body,start:0,end:'max',onUpdate:()=>{if(!UI.froz
 /* ---------- scroll input like the prototype ----------
    wheel: 1:1, capped at 140px per event; touch: finger x2.2 plus the prototype's short inertia.
    The page still scrolls natively underneath (keyboard, scrollbar, anchors keep working). */
+/* SWITCH touch scrolling: "native" (default: the browser scrolls, Safari's toolbars collapse) or "proto" (the prototype's x2.2 + short inertia).
+   Set with the attribute data-touch="proto" on the script tag, or test with ?touch=proto / ?touch=native in the URL. */
+const TOUCH_MODE=((location.search.match(/[?&]touch=(native|proto)\b/)||[])[1])||(ME&&ME.getAttribute('data-touch'))||'native';
+const NT=TOUCH_MODE!=='proto'&&matchMedia('(pointer:coarse)').matches;
+/* native finger scroll is 1:1, so the scroll path is 2.2x shorter to keep the prototype's tempo (7.5vh / 2.2 + 1vh) */
+if(NT){E.scene.style.height='441vh';measure()}
 let tv=0,tY=null,lastTY=0,vy=scrollY,skipT=false,tEl=null,tvE=0;
 /* scrollable body text (phone landscape): the finger scrolls the text first, the rest drives the scene */
 const scrollBox=t=>{const el=t&&t.closest&&t.closest('[data-station] .cc-station-body,.cc-about-flow');return el&&el.scrollHeight>el.clientHeight+1?el:null};
@@ -461,7 +467,7 @@ const go=d=>{const n=cl(vy+d,0,maxY());if(n===vy){tv=0;return}vy=n;window.scroll
 addEventListener('wheel',e=>{if(UI.frozen||e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
   {const el=scrollBox(e.target);if(el&&(e.deltaY>0?el.scrollTop<el.scrollHeight-el.clientHeight-1:el.scrollTop>0))return}e.preventDefault();
   const d=e.deltaY*(e.deltaMode===1?32:e.deltaMode===2?innerHeight:1);tv=0;go(cl(d,-140,140))},{passive:false});
-addEventListener('touchstart',e=>{tv=0;tvE=0;vy=scrollY;tEl=scrollBox(e.target);if(UI.frozen||e.touches.length>1){tY=null;return}
+addEventListener('touchstart',e=>{tv=0;tvE=0;vy=scrollY;tEl=scrollBox(e.target);if(NT||UI.frozen||e.touches.length>1){tY=null;return}
   skipT=!!(e.target.closest&&e.target.closest('.scene-links,.contact-overlay'));tY=lastTY=e.touches[0].clientY},{passive:true});
 addEventListener('touchmove',e=>{if(tY===null||skipT||UI.frozen||e.touches.length>1)return;e.preventDefault();
   const y=e.touches[0].clientY;let d=lastTY-y;lastTY=y;
