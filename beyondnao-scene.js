@@ -1,4 +1,4 @@
-/*! beyondNAO 3D scene v1.7.21 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.7.22 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
  *  behind them and only shows, hides and animates what is already on the page.
  *  Without WebGL, or if anything fails, the plain Webflow page remains.
@@ -96,7 +96,7 @@ html.bn-3d .hero .text-eyebrow{position:relative;z-index:1}
   html.bn-3d #about>*{bottom:7rem}
 }
 /* phone landscape (low height): two columns, text and cards left, scene right; long body text scrolls inside the card */
-@media (orientation:landscape) and (max-height:500px){html.bn-3d .nav{padding-top:.75rem;padding-bottom:.75rem}html.bn-3d .cc-hero-flow{max-width:min(44vw,28rem)}html.bn-3d [data-station]{left:clamp(1.25rem,4vw,3.5rem);bottom:4rem;width:min(44vw,28rem);max-height:calc(100vh - 8.25rem);box-sizing:border-box;display:flex;flex-direction:column;gap:.75rem;padding:1rem 1.25rem;transform:translate(0,.875rem)}html.bn-3d [data-station] .cc-station-head{padding-right:0;flex:none}html.bn-3d [data-station] .cc-station-body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}html.bn-3d [data-station] .cc-station-lead{flex:none}html.bn-3d #about>*{left:clamp(1.25rem,4vw,3.5rem);right:auto;bottom:4rem;width:min(44vw,28rem);max-width:none;margin:0;padding-left:0!important;padding-right:0!important}html.bn-3d .cc-about-flow{align-items:flex-start;text-align:left;max-height:calc(100vh - 8.25rem)}html.bn-3d .cc-about-flow>*{flex:none}html.bn-3d [data-station] .cc-body-text,html.bn-3d .cc-about-flow>.cc-body-text{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:1rem;-webkit-mask-image:linear-gradient(#000 calc(100% - 1.5rem),transparent);mask-image:linear-gradient(#000 calc(100% - 1.5rem),transparent)}}
+@media (orientation:landscape) and (max-height:500px){html.bn-3d .nav{padding-top:.75rem;padding-bottom:.75rem}html.bn-3d .cc-hero-flow{max-width:min(44vw,28rem)}html.bn-3d [data-station]{left:clamp(1.25rem,4vw,3.5rem);bottom:4rem;width:min(44vw,28rem);max-height:calc(100vh - 8.25rem);box-sizing:border-box;display:flex;flex-direction:column;gap:.75rem;padding:1rem 1.25rem;transform:translate(0,.875rem)}html.bn-3d [data-station] .cc-station-head{padding-right:0;flex:none}html.bn-3d [data-station] .cc-station-body{flex:0 1 auto;min-height:0;display:block}html.bn-3d [data-station] .cc-station-body>*+*{margin-top:.5rem}html.bn-3d #about>*{left:clamp(1.25rem,4vw,3.5rem);right:auto;bottom:4rem;width:min(44vw,28rem);max-width:none;margin:0;padding-left:0!important;padding-right:0!important}html.bn-3d .cc-about-flow{align-items:flex-start;text-align:left;max-height:calc(100vh - 8.25rem)}html.bn-3d .cc-about-flow>*{flex:none}html.bn-3d .cc-about-flow::before{display:none}html.bn-3d [data-station] .cc-station-body,html.bn-3d .cc-about-flow{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:1rem;-webkit-mask-image:linear-gradient(#000 calc(100% - 1.5rem),transparent);mask-image:linear-gradient(#000 calc(100% - 1.5rem),transparent)}}
 @media (prefers-reduced-motion:reduce){.bn-canvas{transition:none}.bn-ca{animation:none}.scene-loader-icon{animation:none}}
 `;
 
@@ -451,7 +451,7 @@ ScrollTrigger.create({trigger:D.body,start:0,end:'max',onUpdate:()=>{if(!UI.froz
    The page still scrolls natively underneath (keyboard, scrollbar, anchors keep working). */
 let tv=0,tY=null,lastTY=0,vy=scrollY,skipT=false,tEl=null,tvE=0;
 /* scrollable body text (phone landscape): the finger scrolls the text first, the rest drives the scene */
-const scrollBox=t=>{const el=t&&t.closest&&t.closest('[data-station] .cc-body-text,.cc-about-flow>.cc-body-text');return el&&el.scrollHeight>el.clientHeight+1?el:null};
+const scrollBox=t=>{const el=t&&t.closest&&t.closest('[data-station] .cc-station-body,.cc-about-flow');return el&&el.scrollHeight>el.clientHeight+1?el:null};
 const eat=(el,d)=>{if(!el)return d;const b=el.scrollTop,m=el.scrollHeight-el.clientHeight;el.scrollTop=cl(b+d,0,m);return d-(el.scrollTop-b)};
 const maxY=()=>Math.max(0,HTML.scrollHeight-innerHeight);
 const go=d=>{const n=cl(vy+d,0,maxY());if(n===vy){tv=0;return}vy=n;window.scrollTo(0,vy)};
