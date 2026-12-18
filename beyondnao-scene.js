@@ -1,4 +1,4 @@
-/*! beyondNAO 3D scene v1.7.17 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.7.18 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
  *  behind them and only shows, hides and animates what is already on the page.
  *  Without WebGL, or if anything fails, the plain Webflow page remains.
@@ -617,8 +617,8 @@ function frame(){
   renderer.clear();renderer.render(bgScene,cam);renderer.render(scene,cam);
 
   /* HUD + overlays */
-  /* H1, eyebrow and scroll hint fade in and out together: same value, timing and curve */
-  {const ho=INTRO.ui.v*(1-sm(.0,.07,p));const o=String(q3(ho));setS(heroBox,'opacity',o);if(hint){setS(hint,'opacity',o);setS(hint,'visibility',ho<.002?'hidden':'visible')}setS(E.hero,'visibility',ho<.002?'hidden':'visible')}
+  /* H1, eyebrow and scroll hint fade in and out together, and fade out with the logo (p .002..02, as the prototype) */
+  {const ho=INTRO.ui.v*(1-sm(.002,.02,p));const o=String(q3(ho));setS(heroBox,'opacity',o);if(hint){setS(hint,'opacity',o);setS(hint,'visibility',ho<.002?'hidden':'visible')}setS(E.hero,'visibility',ho<.002?'hidden':'visible')}
   if(pfill)setS(pfill,'transform','scaleX('+q3(p)+')');
   CARDS.forEach((el,k)=>{const f=sm(.6,1,focus[k]);setS(el,'opacity',String(q3(f)));setS(el,'transform','translate(-50%,'+q3((1-f)*14)+'px)');
     setS(el,'pointerEvents',f>.5?'auto':'none');
