@@ -1,4 +1,4 @@
-/*! beyondNAO 3D scene v1.7.26 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.7.27 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
  *  behind them and only shows, hides and animates what is already on the page.
  *  Without WebGL, or if anything fails, the plain Webflow page remains.
@@ -96,7 +96,7 @@ html.bn-3d .hero .text-eyebrow{position:relative;z-index:1}
   html.bn-3d #about>*{bottom:7rem}
 }
 /* phone landscape (low height): two columns, text and cards left, scene right; long body text scrolls inside the card */
-@media (orientation:landscape) and (max-height:500px){html.bn-3d .nav{padding-top:.75rem;padding-bottom:.75rem}html.bn-3d .cc-hero-flow{max-width:none}html.bn-3d .hero h1{font-size:2rem;white-space:nowrap}html.bn-3d .hero h1 br{display:none}html.bn-3d [data-station]{left:clamp(1.25rem,4vw,3.5rem);bottom:4rem;width:min(44vw,28rem);max-height:35vh;box-sizing:border-box;display:flex;flex-direction:column;gap:.75rem;padding:1rem 1.25rem;transform:translate(0,.875rem)}html.bn-3d [data-station] .cc-station-head{padding-right:0;flex:none}html.bn-3d [data-station] .cc-station-body{flex:0 1 auto;min-height:0;display:block}html.bn-3d [data-station] .cc-station-body>*+*{margin-top:.5rem}html.bn-3d #about>*{left:clamp(1.25rem,4vw,3.5rem);right:auto;bottom:4rem;width:min(44vw,28rem);max-width:none;margin:0;padding-left:0!important;padding-right:0!important}html.bn-3d .cc-about-flow{align-items:flex-start;text-align:left;max-height:calc(100vh - 8.25rem)}html.bn-3d .cc-about-flow>*{flex:none}html.bn-3d .cc-about-flow::before{display:none}html.bn-3d [data-station] .cc-station-body,html.bn-3d .cc-about-flow{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:1rem;-webkit-mask-image:linear-gradient(#000 calc(100% - 1.5rem),transparent);mask-image:linear-gradient(#000 calc(100% - 1.5rem),transparent)}}
+@media (orientation:landscape) and (max-height:500px){html.bn-3d .nav{padding-top:.75rem;padding-bottom:.75rem}html.bn-3d .cc-hero-flow{max-width:none}html.bn-3d .hero h1{font-size:2rem;white-space:nowrap}html.bn-3d .hero h1 br{display:none}html.bn-3d .cc-hero-flow::before,html.bn-3d .cc-hero-title::before{inset:-.75rem -3rem -1.5rem}html.bn-3d [data-station]{left:clamp(1.25rem,4vw,3.5rem);bottom:4rem;width:min(44vw,28rem);max-height:37vh;box-sizing:border-box;display:flex;flex-direction:column;gap:.5rem;padding:.875rem 1.25rem;transform:translate(0,.875rem)}html.bn-3d [data-station] .cc-station-head{padding-right:0;flex:none}html.bn-3d [data-station] .cc-station-body{flex:0 1 auto;min-height:0;display:block}html.bn-3d [data-station] .cc-station-body>*+*{margin-top:.5rem}html.bn-3d #about>*{left:clamp(1.25rem,4vw,3.5rem);right:auto;bottom:4rem;width:min(44vw,28rem);max-width:none;margin:0;padding-left:0!important;padding-right:0!important}html.bn-3d .cc-about-flow{align-items:flex-start;text-align:left;max-height:37vh}html.bn-3d .cc-about-flow>*{flex:none}html.bn-3d .cc-about-flow::before{display:none}html.bn-3d [data-station] .cc-station-body,html.bn-3d .cc-about-flow{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:1rem;-webkit-mask-image:linear-gradient(#000 calc(100% - 1.5rem),transparent);mask-image:linear-gradient(#000 calc(100% - 1.5rem),transparent)}}
 @media (prefers-reduced-motion:reduce){.bn-canvas{transition:none}.bn-ca{animation:none}.scene-loader-icon{animation:none}}
 `;
 
@@ -452,9 +452,9 @@ ScrollTrigger.create({trigger:D.body,start:0,end:'max',onUpdate:()=>{if(!UI.froz
 /* ---------- scroll input like the prototype ----------
    wheel: 1:1, capped at 140px per event; touch: finger x2.2 plus the prototype's short inertia.
    The page still scrolls natively underneath (keyboard, scrollbar, anchors keep working). */
-/* SWITCH touch scrolling: "native" (default: the browser scrolls, Safari's toolbars collapse) or "proto" (the prototype's x2.2 + short inertia).
+/* SWITCH touch scrolling: "proto" (default, Jens 2026-12-18: the prototype's x2.2 + short inertia) or "native" (the browser scrolls, Safari's toolbars collapse).
    Set with the attribute data-touch="proto" on the script tag, or test with ?touch=proto / ?touch=native in the URL. */
-const TOUCH_MODE=((location.search.match(/[?&]touch=(native|proto)\b/)||[])[1])||(ME&&ME.getAttribute('data-touch'))||'native';
+const TOUCH_MODE=((location.search.match(/[?&]touch=(native|proto)\b/)||[])[1])||(ME&&ME.getAttribute('data-touch'))||'proto';
 const NT=TOUCH_MODE!=='proto'&&matchMedia('(pointer:coarse)').matches;
 /* native finger scroll is 1:1, so the scroll path is 2.2x shorter to keep the prototype's tempo (7.5vh / 2.2 + 1vh) */
 if(NT){E.scene.style.height='441vh';measure()}
