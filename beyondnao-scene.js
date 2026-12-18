@@ -1,10 +1,11 @@
-/*! beyondNAO 3D scene v1.7.18 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.7.19 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
  *  behind them and only shows, hides and animates what is already on the page.
  *  Without WebGL, or if anything fails, the plain Webflow page remains.
  *  Hooks: .main with the sections .hero, #stations ([data-station] cards), #about;
  *  .scene-loader [data-bn=loader|pct]; .footer-bar (fixed over the scene in 3D) with
- *  [data-bn=hint|progress|progress-bar|links]; #contact.contact-overlay with [data-bn=close].
+ *  [data-bn=hint|progress|progress-bar|links]; overlays #contact, #imprint, #privacy
+ *  (.contact-overlay, each with [data-bn=close]), opened by links to #contact|#imprint|#privacy.
  *  The link slider (.scene-links) runs from its own script in the page settings.
  *  Shown or opened elements get the combo class is-active. The overlay also works
  *  without WebGL.
@@ -132,17 +133,15 @@ const UI={links:null,scramble:null};
 function initUI(){
 /* the link slider in the footer has its own script in the Webflow page settings */
 const links=bn('links');
-/* contact overlay: the Webflow element #contact.contact-overlay, opened with the combo is-active */
-const C=qs('#contact');UI.links=links;if(!C)return;
-const closeBtn=bn('close',C);
-D.body.append(C);   // direct child of body, so inert on the rest of the page leaves it usable
-C.inert=true;
-let gtOpen=false,gtFrom=null;
-[...C.querySelectorAll('.cc-contact-flow>*')].forEach((el,i)=>el.style.transitionDelay=(.12+i*.06)+'s');
-/* while the overlay is open the page must not scroll: wheel, touch and scroll keys are blocked
+/* overlays: #contact (Get in touch), #imprint and #privacy, all .contact-overlay, opened with the combo is-active */
+const OV=['contact','imprint','privacy'].map(id=>qs('#'+id)).filter(Boolean);UI.links=links;if(!OV.length)return;
+OV.forEach(C=>{D.body.append(C);C.inert=true;   // direct children of body, so inert on the rest of the page leaves them usable
+  [...C.querySelectorAll('.cc-contact-flow>*')].forEach((el,i)=>el.style.transitionDelay=(.12+i*.06)+'s')});
+let cur=null,gtFrom=null;
+/* while an overlay is open the page must not scroll: wheel, touch and scroll keys are blocked
    (except inside the overlay when its own content scrolls), and any scroll that still happens is undone */
 let lockY=0;
-const inOv=t=>C.contains(t)&&C.scrollHeight>C.clientHeight+1;
+const inOv=t=>!!cur&&cur.contains(t)&&cur.scrollHeight>cur.clientHeight+1;
 const stopWheel=e=>{if(!inOv(e.target))e.preventDefault()};
 const KEYS={' ':1,PageUp:1,PageDown:1,Home:1,End:1,ArrowUp:1,ArrowDown:1};
 const stopKey=e=>{if(KEYS[e.key]&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName||'')&&!inOv(e.target))e.preventDefault()};
@@ -150,17 +149,26 @@ const holdY=()=>{if(window.scrollY!==lockY)window.scrollTo(0,lockY)};
 function lock(o){const f=o?addEventListener:removeEventListener;
   f('wheel',stopWheel,{passive:false});f('touchmove',stopWheel,{passive:false});f('keydown',stopKey);f('scroll',holdY,{passive:true});
   if(o)lockY=window.scrollY;else holdY();UI.frozen=o}
-function gtSet(o){if(o===gtOpen)return;gtOpen=o;lock(o);
-  [...D.body.children].forEach(el=>{if(el!==C&&el.tagName!=='SCRIPT'&&el.tagName!=='STYLE')el.inert=o});
-  C.inert=!o;C.classList.toggle('is-active',o);D.body.classList.toggle('bn-gtopen',o);
-  if(o){gtFrom=D.activeElement;setTimeout(()=>(closeBtn||C).focus({preventScroll:true}),60);if(UI.scramble)UI.scramble(C.querySelector('h2'))}
+function ovSet(C){if(C===cur)return;
+  const was=cur;
+  if(was){was.inert=true;was.classList.remove('is-active')}
+  if(!!C!==!!was){lock(!!C);[...D.body.children].forEach(el=>{if(!OV.includes(el)&&el.tagName!=='SCRIPT'&&el.tagName!=='STYLE')el.inert=!!C})}
+  cur=C;D.body.classList.toggle('bn-gtopen',!!C);
+  if(C){if(!was)gtFrom=D.activeElement;C.inert=false;C.scrollTop=0;C.classList.add('is-active');
+    setTimeout(()=>(bn('close',C)||C).focus({preventScroll:true}),60);if(UI.scramble)UI.scramble(C.querySelector('h2'))}
   else if(gtFrom&&gtFrom.focus)gtFrom.focus({preventScroll:true})}
-if(closeBtn)closeBtn.addEventListener('click',e=>{e.preventDefault();gtSet(false)});
-C.addEventListener('click',e=>{if(e.target===C)gtSet(false)});
-addEventListener('keydown',e=>{if(e.key==='Escape'&&gtOpen)gtSet(false)});
-/* "Get in touch" links (carousel item #contact, nav mailto) open the overlay instead of the mail app */
-D.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a');if(!a||C.contains(a))return;
-  const h=a.getAttribute('href')||'';if(h==='#contact'||(/^mailto:/i.test(h)&&/get in touch/i.test(a.textContent))){e.preventDefault();gtSet(true)}},true);
+OV.forEach(C=>{const cb=bn('close',C);if(cb)cb.addEventListener('click',e=>{e.preventDefault();ovSet(null)});
+  C.addEventListener('click',e=>{if(e.target===C)ovSet(null)})});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)ovSet(null)});
+/* links: "#contact" and the "Get in touch" mailto links open the contact overlay instead of the mail app,
+   "#imprint" and "#privacy" open the legal overlays (also from inside another overlay) */
+D.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a');if(!a)return;
+  const h=a.getAttribute('href')||'';let T=null;
+  if(/^#(contact|imprint|privacy)$/.test(h))T=qs(h);
+  else if(/^mailto:/i.test(h)&&/get in touch/i.test(a.textContent)&&!(cur&&cur.contains(a)))T=qs('#contact');
+  if(T&&OV.includes(T)){e.preventDefault();ovSet(T)}},true);
+/* direct link to /#imprint or /#privacy opens the overlay */
+const hs=location.hash;if(/^#(imprint|privacy)$/.test(hs)&&qs(hs))setTimeout(()=>ovSet(qs(hs)),0);
 }
 
 function boot(){
