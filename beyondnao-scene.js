@@ -1,4 +1,4 @@
-/*! beyondNAO 3D scene v1.7.13 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.7.18 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
  *  behind them and only shows, hides and animates what is already on the page.
  *  Without WebGL, or if anything fails, the plain Webflow page remains.
@@ -67,8 +67,10 @@ const CSS=`
 .bn-mini{display:block;flex:none}
 .bn-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none;opacity:0}
 html.bn-3d .bn-canvas.on{opacity:1}
-html.bn-3d .main{position:relative;z-index:1;height:800vh}
-html.bn-3d .hero{position:fixed;left:0;right:0;bottom:0;z-index:2;pointer-events:none}
+html.bn-3d .main{position:relative;z-index:1;height:850vh}
+html.bn-3d .hero{position:fixed;left:0;right:0;bottom:calc(clamp(6rem,15vh,9.375rem) - 6rem);z-index:2;pointer-events:none}
+ html.bn-3d .cc-hero-flow,html.bn-3d .cc-about-flow{position:relative}
+ html.bn-3d .cc-hero-flow::before,html.bn-3d .cc-about-flow::before,html.bn-3d .scene-links::before{content:"";position:absolute;top:-60px;right:-90px;bottom:-60px;left:-90px;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(245,245,245,.96) 55%,rgba(245,245,245,.75) 75%,rgba(245,245,245,0) 100%)}
 html.bn-3d #stations,html.bn-3d #about{height:0;min-height:0;padding:0;margin:0;overflow:visible}
 html.bn-3d [data-station]{position:fixed;left:50%;bottom:clamp(4.5rem,10vh,6rem);z-index:2;margin:0;width:min(68.75rem,calc(100vw - 2 * clamp(1.25rem,4vw,3.5rem)));opacity:0;transform:translate(-50%,0.875rem);pointer-events:none;will-change:opacity,transform}
 html.bn-3d #about>*{position:fixed;left:0;right:0;bottom:9.375rem;padding-top:0!important;padding-bottom:0!important;z-index:2;opacity:0;pointer-events:none;will-change:opacity,transform}
@@ -87,7 +89,7 @@ html.bn-3d .hero .text-eyebrow{position:relative;z-index:1}
 @keyframes bn-pulse{0%,100%{transform:scale(.92);opacity:.45}50%{transform:scale(1);opacity:1}}
 @keyframes bn-ca{0%{text-shadow:-0.1875rem 0 rgba(255,40,40,.45),0.1875rem 0 rgba(40,90,255,.45)}100%{text-shadow:0 0 rgba(255,40,40,0),0 0 rgba(40,90,255,0)}}
 .bn-ca{animation:bn-ca .8s ease-out}
-@media (max-width:819px){html.bn-3d .main{height:1400vh}}
+
 @media (max-width:767px){
   html.bn-3d [data-station]{bottom:3.75rem}
   html.bn-3d #about>*{bottom:7rem}
@@ -212,7 +214,7 @@ const aboutTitle=E.about.querySelector('h2');
 /* ---------- renderer / scene ---------- */
 const BG=0xF5F5F5;
 const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:false,powerPreference:'high-performance'});
-const DPR_MAX=Math.min(devicePixelRatio,innerWidth<820?1.5:(screen.width*screen.height*devicePixelRatio*devicePixelRatio>5e6)?1.75:2);let dpr=DPR_MAX;
+const DPR_MAX=Math.min(devicePixelRatio,(screen.width*screen.height*devicePixelRatio*devicePixelRatio>5e6)?1.75:2);let dpr=DPR_MAX;
 renderer.setPixelRatio(dpr);
 renderer.setClearColor(BG,1);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -223,7 +225,7 @@ scene.fog=new THREE.Fog(BG,30,90);
 const cam=new THREE.PerspectiveCamera(3,1,0.1,400);
 scene.add(new THREE.HemisphereLight(0xffffff,0x2a2a2a,0.35));
 const sun=new THREE.DirectionalLight(0xffffff,1.15);
-sun.position.set(-8,11,5);sun.castShadow=true;sun.shadow.mapSize.set(mob?1024:2048,mob?1024:2048);
+sun.position.set(-8,11,5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:4,far:30});sun.shadow.radius=14;sun.shadow.bias=-0.0008;sun.shadow.normalBias=0.03;
 scene.add(sun);
 const rim=new THREE.DirectionalLight(0xffffff,0.12);rim.position.set(6,3,-6);scene.add(rim);
@@ -312,7 +314,7 @@ function sampleMeshes(meshes,n){
     const [A,B,C]=tris[lo];let u=Math.random(),v=Math.random();if(u+v>1){u=1-u;v=1-v}
     out[i*3]=A.x+(B.x-A.x)*u+(C.x-A.x)*v;out[i*3+1]=A.y+(B.y-A.y)*u+(C.y-A.y)*v;out[i*3+2]=A.z+(B.z-A.z)*u+(C.z-A.z)*v}
   return out}
-const PN=mob?1600:5200;
+const PN=mob?2600:5200;
 const pgeo=new THREE.BufferGeometry();
 {const del=new Float32Array(PN),ph=new Float32Array(PN);for(let i=0;i<PN;i++){del[i]=Math.random()*.45;ph[i]=Math.random()*6.283}
  pgeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(PN*3),3));pgeo.setAttribute('aTgt',new THREE.BufferAttribute(new Float32Array(PN*3),3));
@@ -347,7 +349,7 @@ await yieldTask();
 const rings=[0,1,2].map(()=>{const m=new THREE.Mesh(new THREE.RingGeometry(.996,1,160),new THREE.MeshBasicMaterial({color:0x0F0E0D,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=FY+.004;m.visible=false;scene.add(m);return m});
 
 /* ---------- dust (GPU) ---------- */
-const DN=mob?220:800;
+const DN=mob?350:800;
 {const p=new Float32Array(DN*3),sp=new Float32Array(DN),ph=new Float32Array(DN);
  for(let i=0;i<DN;i++){p[i*3]=(Math.random()-.5)*40;p[i*3+1]=Math.random()*12;p[i*3+2]=(Math.random()-.5)*40;sp[i]=.06+Math.random()*.2;ph[i]=i}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('aSp',new THREE.BufferAttribute(sp,1));g.setAttribute('aPh',new THREE.BufferAttribute(ph,1));
@@ -386,6 +388,7 @@ await yieldTask();
 /* ---------- camera ---------- */
 const DEG=Math.PI/180;
 const FOC=[[.25,.44],[.48,.60],[.64,.76]];
+const PORTRAIT_SHRINK=1.11;
 const FRONT={pos:V(0,0,120),look:V(0,0,0),fov:2.8};
 const rig=(r,h,look,fov,az)=>({pos:V(Math.sin(az)*r,h,Math.cos(az)*r),look,fov});
 const CK=[{p:.07,c:rig(16,2.4,V(0,.1,0),36,.85)},{p:.17,c:rig(15,2.3,V(0,.1,0),36,1.0)},{p:.24,c:rig(15.5,2.4,V(0,0,0),36,1.12)},
@@ -416,9 +419,9 @@ function camAt(p,t){
   return blend(at(.885,t),FRONT,sm(.885,.928,p));
 }
 
-/* ---------- scroll: native scroll over .main (800vh in 3D mode), mapped onto the scene's 0..1 progress ----------
-   Timing in viewport heights from the top of main (700vh of scroll). */
-const SEG=[[0,0],[1,.20],[4,.80],[5.2,.875],[7,1]];
+/* ---------- scroll: native scroll over .main (850vh in 3D mode), mapped onto the scene's 0..1 progress ----------
+   Timing in viewport heights from the top of main (750vh of scroll). */
+const SEG=[[0,0],[7.5,1]]; /* linear over 7.5 viewport heights, as the prototype's LEN */
 let anchors=[[0,0],[1,1]],target=0,cur=0;
 const docTop=el=>el.getBoundingClientRect().top+scrollY;
 let rects={cards:[0,0,0],about:0,vh:innerHeight};
@@ -430,6 +433,22 @@ function measure(){
 function progressAt(y){if(y<=anchors[0][0])return 0;for(let i=1;i<anchors.length;i++){const [y0,p0]=anchors[i-1],[y1,p1]=anchors[i];if(y<=y1)return lerp(p0,p1,cl((y-y0)/(y1-y0)))}return 1}
 ScrollTrigger.addEventListener('refresh',measure);
 ScrollTrigger.create({trigger:D.body,start:0,end:'max',onUpdate:()=>{if(!UI.frozen)target=progressAt(scrollY)}});
+
+/* ---------- scroll input like the prototype ----------
+   wheel: 1:1, capped at 140px per event; touch: finger x2.2 plus the prototype's short inertia.
+   The page still scrolls natively underneath (keyboard, scrollbar, anchors keep working). */
+let tv=0,tY=null,lastTY=0,vy=scrollY,skipT=false;
+const maxY=()=>Math.max(0,HTML.scrollHeight-innerHeight);
+const go=d=>{const n=cl(vy+d,0,maxY());if(n===vy){tv=0;return}vy=n;window.scrollTo(0,vy)};
+addEventListener('wheel',e=>{if(UI.frozen||e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;e.preventDefault();
+  const d=e.deltaY*(e.deltaMode===1?32:e.deltaMode===2?innerHeight:1);tv=0;go(cl(d,-140,140))},{passive:false});
+addEventListener('touchstart',e=>{tv=0;vy=scrollY;if(UI.frozen||e.touches.length>1){tY=null;return}
+  skipT=!!(e.target.closest&&e.target.closest('.scene-links,.contact-overlay'));tY=lastTY=e.touches[0].clientY},{passive:true});
+addEventListener('touchmove',e=>{if(tY===null||skipT||UI.frozen||e.touches.length>1)return;e.preventDefault();
+  const y=e.touches[0].clientY,d=(lastTY-y)*2.2;tv=d;lastTY=y;go(d)},{passive:false});
+addEventListener('touchend',()=>{tY=null;if(skipT)tv=0},{passive:true});
+addEventListener('touchcancel',()=>{tY=null;tv=0},{passive:true});
+addEventListener('scroll',()=>{if(tY===null&&Math.abs(tv)<=.5)vy=scrollY},{passive:true});
 
 /* ---------- pointer ---------- */
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(9,9);let hv=0,hasPointer=false,pmoved=false,lastHits=[],mx=0,my=0,smx=0,smy=0;
@@ -507,8 +526,10 @@ function frame(){
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
   /* adaptive resolution: drop pixel ratio a step when frames stay slow */
   ftAcc+=dt;ftN++;if(ftN>=90){const avg=ftAcc/ftN;ftAcc=0;ftN=0;if(avg>.024&&dpr>1&&t-adaptT>2){dpr=Math.max(1,dpr-.25);adaptT=t;resize();landMat.uniforms.uDpr.value=renderer.getPixelRatio()}}
-  /* phones: longer scroll track (1400vh) and a capped scene speed, so a touch fling does not race through the stations (closer to the prototype) */
-  {let d=(target-cur)*(1-Math.exp(-dt*7));if(mob&&!reduce){const mx=dt*.2;d=Math.max(-mx,Math.min(mx,d))}cur=reduce?target:cur+d}
+  /* inertia after a touch fling, as in the prototype */
+  if(tY===null&&Math.abs(tv)>.5&&!UI.frozen){tv*=Math.pow(.004,dt);go(tv*dt*60*.9)}
+  /* scene eases toward the scroll position with the prototype's rate (.92 per 60fps frame) */
+  cur=reduce?target:cur+(target-cur)*(1-Math.pow(.92,dt*60));
   if(Math.abs(target-cur)<1e-5)cur=target;
   const p=cur;
   smx+=(mx-smx)*cl(dt*3);smy+=(my-smy)*cl(dt*3);
@@ -580,11 +601,12 @@ function frame(){
    const fit=(px)=>{if(wBox.isEmpty())return 1;let x0=1,x1=-1;for(let i=0;i<8;i++){wV.set(i&1?wBox.max.x:wBox.min.x,i&2?wBox.max.y:wBox.min.y,i&4?wBox.max.z:wBox.min.z).project(cam);if(wV.z<1){x0=Math.min(x0,wV.x);x1=Math.max(x1,wV.x)}}
     const lim=1-2*px/W,e=Math.max(-x0,x1);return e>lim?Math.min(3,e/lim):1};
    wBox.makeEmpty();bundles.forEach(B=>{if(B.g.visible&&B.mat.opacity>.3){wBox.expandByObject(B.g);if(B.w.g.visible)wBox.expandByObject(B.w.g)}});
-   let need=fit(pad);
+   /* PORTRAIT_SHRINK: phones show logo and pyramids a bit smaller (closer to the prototype, not as small) */
+   let need=fit(pad)*PORTRAIT_SHRINK;
    if(logo.visible){/* big logo: measured in its final layout (slid left, end scale 1), so the zoom does not breathe during the build */
     const sx=logo.scale.x,px=logo.position.x;logo.scale.setScalar(LOGO_K);logo.position.x=LOGO_SHIFT*LOGO_K;logo.updateMatrixWorld(true);
     wBox.makeEmpty();wBox.expandByObject(logo);logo.scale.setScalar(sx);logo.position.x=px;logo.updateMatrixWorld(true);
-    need=Math.max(need,fit(pad+10))}
+    need=Math.max(need,fit(pad+10)*PORTRAIT_SHRINK)}
    kW+=(need-kW)*(reduce?1:cl(dt*5));
    if(kW>1.0001)c.pos=c.look.clone().add(c.pos.clone().sub(c.look).multiplyScalar(kW))}
   {const d=c.pos.distanceTo(c.look);scene.fog.near=Math.max(30,d*1.5);scene.fog.far=scene.fog.near+60}
@@ -595,8 +617,8 @@ function frame(){
   renderer.clear();renderer.render(bgScene,cam);renderer.render(scene,cam);
 
   /* HUD + overlays */
-  /* H1, eyebrow and scroll hint fade in and out together: same value, timing and curve */
-  {const ho=INTRO.ui.v*(1-sm(.0,.07,p));const o=String(q3(ho));setS(heroBox,'opacity',o);if(hint){setS(hint,'opacity',o);setS(hint,'visibility',ho<.002?'hidden':'visible')}setS(E.hero,'visibility',ho<.002?'hidden':'visible')}
+  /* H1, eyebrow and scroll hint fade in and out together, and fade out with the logo (p .002..02, as the prototype) */
+  {const ho=INTRO.ui.v*(1-sm(.002,.02,p));const o=String(q3(ho));setS(heroBox,'opacity',o);if(hint){setS(hint,'opacity',o);setS(hint,'visibility',ho<.002?'hidden':'visible')}setS(E.hero,'visibility',ho<.002?'hidden':'visible')}
   if(pfill)setS(pfill,'transform','scaleX('+q3(p)+')');
   CARDS.forEach((el,k)=>{const f=sm(.6,1,focus[k]);setS(el,'opacity',String(q3(f)));setS(el,'transform','translate(-50%,'+q3((1-f)*14)+'px)');
     setS(el,'pointerEvents',f>.5?'auto':'none');
