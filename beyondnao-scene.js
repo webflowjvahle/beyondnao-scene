@@ -1,4 +1,4 @@
-/*! beyondNAO 3D scene v1.7.19 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.7.20 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
  *  behind them and only shows, hides and animates what is already on the page.
  *  Without WebGL, or if anything fails, the plain Webflow page remains.
@@ -503,7 +503,7 @@ UI.scramble=scramble;
 /* ---------- resize ---------- */
 function resize(){renderer.setPixelRatio(dpr);renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
   dustMat.uniforms.uScale.value=innerHeight*renderer.getPixelRatio()/(2*Math.tan(36*DEG/2))}
-let landT=0;let kW=1;const wBox=new THREE.Box3(),wV=new THREE.Vector3();
+let landT=0;let kW=1,kInit=false;const wBox=new THREE.Box3(),wV=new THREE.Vector3();
 addEventListener('resize',()=>{resize();clearTimeout(landT);landT=setTimeout(buildLand,200)});
 rmq.addEventListener&&rmq.addEventListener('change',e=>{reduce=e.matches;landMat.uniforms.uAmp.value=reduce?0:1;pmat.uniforms.uWob.value=reduce?0:1});
 pmat.uniforms.uWob.value=reduce?0:1;
@@ -611,10 +611,13 @@ function frame(){
    wBox.makeEmpty();bundles.forEach(B=>{if(B.g.visible&&B.mat.opacity>.3){wBox.expandByObject(B.g);if(B.w.g.visible)wBox.expandByObject(B.w.g)}});
    /* PORTRAIT_SHRINK: phones show logo and pyramids a bit smaller (closer to the prototype, not as small) */
    let need=fit(pad)*PORTRAIT_SHRINK;
-   if(logo.visible){/* big logo: measured in its final layout (slid left, end scale 1), so the zoom does not breathe during the build */
+   /* big logo: measured in its final layout (slid left, end scale 1) during the whole start and end zone, also before it shows,
+      so the camera is already at the logo's smallest framing and the logo never shrinks while it builds */
+   if(p<.03||p>.9){
     const sx=logo.scale.x,px=logo.position.x;logo.scale.setScalar(LOGO_K);logo.position.x=LOGO_SHIFT*LOGO_K;logo.updateMatrixWorld(true);
     wBox.makeEmpty();wBox.expandByObject(logo);logo.scale.setScalar(sx);logo.position.x=px;logo.updateMatrixWorld(true);
     need=Math.max(need,fit(pad+10)*PORTRAIT_SHRINK)}
+   if(!kInit){kW=need;kInit=true}
    kW+=(need-kW)*(reduce?1:cl(dt*5));
    if(kW>1.0001)c.pos=c.look.clone().add(c.pos.clone().sub(c.look).multiplyScalar(kW))}
   {const d=c.pos.distanceTo(c.look);scene.fog.near=Math.max(30,d*1.5);scene.fog.far=scene.fog.near+60}
