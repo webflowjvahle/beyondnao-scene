@@ -1,4 +1,4 @@
-/*! beyondNAO 3D scene v1.7.14 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.7.15 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
  *  behind them and only shows, hides and animates what is already on the page.
  *  Without WebGL, or if anything fails, the plain Webflow page remains.
@@ -68,7 +68,9 @@ const CSS=`
 .bn-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none;opacity:0}
 html.bn-3d .bn-canvas.on{opacity:1}
 html.bn-3d .main{position:relative;z-index:1;height:800vh}
-html.bn-3d .hero{position:fixed;left:0;right:0;bottom:0;z-index:2;pointer-events:none}
+html.bn-3d .hero{position:fixed;left:0;right:0;bottom:calc(clamp(6rem,15vh,9.375rem) - 6rem);z-index:2;pointer-events:none}
+ html.bn-3d .cc-hero-flow,html.bn-3d .cc-about-flow{position:relative}
+ html.bn-3d .cc-hero-flow::before,html.bn-3d .cc-about-flow::before,html.bn-3d .scene-links::before{content:"";position:absolute;top:-60px;right:-90px;bottom:-60px;left:-90px;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(245,245,245,.96) 55%,rgba(245,245,245,.75) 75%,rgba(245,245,245,0) 100%)}
 html.bn-3d #stations,html.bn-3d #about{height:0;min-height:0;padding:0;margin:0;overflow:visible}
 html.bn-3d [data-station]{position:fixed;left:50%;bottom:clamp(4.5rem,10vh,6rem);z-index:2;margin:0;width:min(68.75rem,calc(100vw - 2 * clamp(1.25rem,4vw,3.5rem)));opacity:0;transform:translate(-50%,0.875rem);pointer-events:none;will-change:opacity,transform}
 html.bn-3d #about>*{position:fixed;left:0;right:0;bottom:9.375rem;padding-top:0!important;padding-bottom:0!important;z-index:2;opacity:0;pointer-events:none;will-change:opacity,transform}
