@@ -1,4 +1,4 @@
-/*! beyondNAO 3D scene v1.7.29 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.7.30 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
  *  behind them and only shows, hides and animates what is already on the page.
  *  Without WebGL, or if anything fails, the plain Webflow page remains.
@@ -68,7 +68,7 @@ const CSS=`
 .bn-mini{display:block;flex:none}
 .bn-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none;opacity:0}
 html.bn-3d .bn-canvas.on{opacity:1}
-html.bn-3d .main{position:relative;z-index:1;height:850vh}
+html.bn-3d .main{position:relative;z-index:1;height:890vh}
 html.bn-3d .hero{position:fixed;left:0;right:0;bottom:calc(clamp(6rem,15vh,9.375rem) - 6rem);z-index:2;pointer-events:none}
  html.bn-3d .cc-hero-flow,html.bn-3d .cc-about-flow{position:relative}
  html.bn-3d .cc-hero-flow::before,html.bn-3d .cc-about-flow::before,html.bn-3d .scene-links::before{content:"";position:absolute;top:-60px;right:-90px;bottom:-60px;left:-90px;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(245,245,245,.96) 55%,rgba(245,245,245,.75) 75%,rgba(245,245,245,0) 100%)}
@@ -434,13 +434,15 @@ function camAt(p,t){
 /* ---------- scroll: native scroll over .main (850vh in 3D mode), mapped onto the scene's 0..1 progress ----------
    Timing in viewport heights from the top of main (750vh of scroll). */
 const SEG=[[0,0],[7.5,1]]; /* linear over 7.5 viewport heights, as the prototype's LEN */
+/* END_BUF: the scene reaches 100 % this many viewport heights before the page end, so browser toolbars (Safari landscape) can never cut it short */
+const END_BUF=.4;
 let anchors=[[0,0],[1,1]],target=0,cur=0,capY=Infinity; /* capY: the lowest scroll end the browser really allowed (iOS toolbars) */
 const docTop=el=>el.getBoundingClientRect().top+scrollY;
 let rects={cards:[0,0,0],about:0,hero:0,vh:innerHeight};
 function measure(){
   /* end of the scene = the real end of the page scroll right now (Safari's toolbars change innerHeight) */
   const vh=innerHeight,st=docTop(E.scene),vMax=Math.max(vh,HTML.clientHeight,window.visualViewport?visualViewport.height:0),
-    range=Math.max(1,Math.min(E.scene.offsetHeight-vh,HTML.scrollHeight-vMax-st,capY-st)),k=range/(SEG[SEG.length-1][0]*vh);
+    range=Math.max(1,Math.min(E.scene.offsetHeight-vh,HTML.scrollHeight-vMax-st,capY-st)-END_BUF*vh),k=range/(SEG[SEG.length-1][0]*vh);
   anchors=SEG.map(([v,p])=>[st+v*vh*k,p]);
   rects={cards:CARDS.map(c=>c.getBoundingClientRect().top-14),about:aboutBox.getBoundingClientRect().top,hero:(E.hero.querySelector('.cc-hero-flow')||heroBox).getBoundingClientRect().top,vh};
 }
@@ -552,7 +554,11 @@ function playIntro(){
   INTRO.lets.forEach((l,i)=>tl.to(l,{v:1,duration:.35,ease:SMOOTH},1.2+i*.04));
   return tl}
 let ftAcc=0,ftN=0,adaptT=0;
+const DBG=/[?&]bndebug\b/.test(location.search)&&D.createElement('div');
+if(DBG){DBG.style.cssText='position:fixed;top:0;left:0;z-index:99999;background:rgba(0,0,0,.75);color:#0f0;font:11px/1.3 monospace;padding:4px 6px;pointer-events:none;white-space:pre';D.body.appendChild(DBG)}
+let dbgT=0;
 function frame(){const LS=lsq.matches;
+  if(DBG&&(dbgT++%6===0)){const vv=window.visualViewport;DBG.textContent='p '+(cur*100).toFixed(1)+'% target '+(target*100).toFixed(1)+'%\nscrollY '+Math.round(scrollY)+' maxY '+Math.round(HTML.scrollHeight-innerHeight)+' end '+Math.round(anchors[anchors.length-1][0])+'\ninnerH '+innerHeight+' clientH '+HTML.clientHeight+' vvH '+(vv?Math.round(vv.height):'-')+' capY '+(capY===Infinity?'-':Math.round(capY))}
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
   /* adaptive resolution: drop pixel ratio a step when frames stay slow */
   ftAcc+=dt;ftN++;if(ftN>=90){const avg=ftAcc/ftN;ftAcc=0;ftN=0;if(avg>.024&&dpr>1&&t-adaptT>2){dpr=Math.max(1,dpr-.25);adaptT=t;resize();landMat.uniforms.uDpr.value=renderer.getPixelRatio()}}

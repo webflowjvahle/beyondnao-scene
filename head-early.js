@@ -6,7 +6,7 @@ var d=g.getExtension('WEBGL_debug_renderer_info'),r=d?String(g.getParameter(d.UN
 if(!f&&/swiftshader|llvmpipe|softpipe|software|basic render/i.test(r))return;
 document.documentElement.classList.add('bn-3d');
 var s=document.createElement('style');s.id='bn-pre';s.textContent=
-'html.bn-3d .main{position:relative;z-index:1;height:850vh}'+
+'html.bn-3d .main{position:relative;z-index:1;height:890vh}'+
 'html.bn-3d .hero{position:fixed;left:0;right:0;bottom:calc(clamp(6rem,15vh,9.375rem) - 6rem);z-index:2;pointer-events:none}'+
 /* soft light glow behind hero text, about text and link carousel, as in the prototype */
 'html.bn-3d .cc-hero-flow,html.bn-3d .cc-about-flow{position:relative}'+
