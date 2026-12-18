@@ -1,4 +1,4 @@
-/*! beyondNAO 3D scene v1.7.13 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.7.14 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
  *  behind them and only shows, hides and animates what is already on the page.
  *  Without WebGL, or if anything fails, the plain Webflow page remains.
@@ -386,6 +386,7 @@ await yieldTask();
 /* ---------- camera ---------- */
 const DEG=Math.PI/180;
 const FOC=[[.25,.44],[.48,.60],[.64,.76]];
+const PORTRAIT_SHRINK=1.07;
 const FRONT={pos:V(0,0,120),look:V(0,0,0),fov:2.8};
 const rig=(r,h,look,fov,az)=>({pos:V(Math.sin(az)*r,h,Math.cos(az)*r),look,fov});
 const CK=[{p:.07,c:rig(16,2.4,V(0,.1,0),36,.85)},{p:.17,c:rig(15,2.3,V(0,.1,0),36,1.0)},{p:.24,c:rig(15.5,2.4,V(0,0,0),36,1.12)},
@@ -580,11 +581,12 @@ function frame(){
    const fit=(px)=>{if(wBox.isEmpty())return 1;let x0=1,x1=-1;for(let i=0;i<8;i++){wV.set(i&1?wBox.max.x:wBox.min.x,i&2?wBox.max.y:wBox.min.y,i&4?wBox.max.z:wBox.min.z).project(cam);if(wV.z<1){x0=Math.min(x0,wV.x);x1=Math.max(x1,wV.x)}}
     const lim=1-2*px/W,e=Math.max(-x0,x1);return e>lim?Math.min(3,e/lim):1};
    wBox.makeEmpty();bundles.forEach(B=>{if(B.g.visible&&B.mat.opacity>.3){wBox.expandByObject(B.g);if(B.w.g.visible)wBox.expandByObject(B.w.g)}});
-   let need=fit(pad);
+   /* PORTRAIT_SHRINK: phones show logo and pyramids a bit smaller (closer to the prototype, not as small) */
+   let need=fit(pad)*PORTRAIT_SHRINK;
    if(logo.visible){/* big logo: measured in its final layout (slid left, end scale 1), so the zoom does not breathe during the build */
     const sx=logo.scale.x,px=logo.position.x;logo.scale.setScalar(LOGO_K);logo.position.x=LOGO_SHIFT*LOGO_K;logo.updateMatrixWorld(true);
     wBox.makeEmpty();wBox.expandByObject(logo);logo.scale.setScalar(sx);logo.position.x=px;logo.updateMatrixWorld(true);
-    need=Math.max(need,fit(pad+10))}
+    need=Math.max(need,fit(pad+10)*PORTRAIT_SHRINK)}
    kW+=(need-kW)*(reduce?1:cl(dt*5));
    if(kW>1.0001)c.pos=c.look.clone().add(c.pos.clone().sub(c.look).multiplyScalar(kW))}
   {const d=c.pos.distanceTo(c.look);scene.fog.near=Math.max(30,d*1.5);scene.fog.far=scene.fog.near+60}
