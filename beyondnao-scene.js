@@ -1,4 +1,4 @@
-/*! beyondNAO 3D scene v1.7.15 · Three.js r149 + GSAP ScrollTrigger · native scroll
+/*! beyondNAO 3D scene v1.7.16 · Three.js r149 + GSAP ScrollTrigger · native scroll
  *  All visible elements are Webflow elements. This script adds a fixed WebGL scene
  *  behind them and only shows, hides and animates what is already on the page.
  *  Without WebGL, or if anything fails, the plain Webflow page remains.
@@ -214,7 +214,7 @@ const aboutTitle=E.about.querySelector('h2');
 /* ---------- renderer / scene ---------- */
 const BG=0xF5F5F5;
 const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:false,powerPreference:'high-performance'});
-const DPR_MAX=Math.min(devicePixelRatio,innerWidth<820?1.5:(screen.width*screen.height*devicePixelRatio*devicePixelRatio>5e6)?1.75:2);let dpr=DPR_MAX;
+const DPR_MAX=Math.min(devicePixelRatio,(screen.width*screen.height*devicePixelRatio*devicePixelRatio>5e6)?1.75:2);let dpr=DPR_MAX;
 renderer.setPixelRatio(dpr);
 renderer.setClearColor(BG,1);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -225,7 +225,7 @@ scene.fog=new THREE.Fog(BG,30,90);
 const cam=new THREE.PerspectiveCamera(3,1,0.1,400);
 scene.add(new THREE.HemisphereLight(0xffffff,0x2a2a2a,0.35));
 const sun=new THREE.DirectionalLight(0xffffff,1.15);
-sun.position.set(-8,11,5);sun.castShadow=true;sun.shadow.mapSize.set(mob?1024:2048,mob?1024:2048);
+sun.position.set(-8,11,5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:4,far:30});sun.shadow.radius=14;sun.shadow.bias=-0.0008;sun.shadow.normalBias=0.03;
 scene.add(sun);
 const rim=new THREE.DirectionalLight(0xffffff,0.12);rim.position.set(6,3,-6);scene.add(rim);
@@ -314,7 +314,7 @@ function sampleMeshes(meshes,n){
     const [A,B,C]=tris[lo];let u=Math.random(),v=Math.random();if(u+v>1){u=1-u;v=1-v}
     out[i*3]=A.x+(B.x-A.x)*u+(C.x-A.x)*v;out[i*3+1]=A.y+(B.y-A.y)*u+(C.y-A.y)*v;out[i*3+2]=A.z+(B.z-A.z)*u+(C.z-A.z)*v}
   return out}
-const PN=mob?1600:5200;
+const PN=mob?2600:5200;
 const pgeo=new THREE.BufferGeometry();
 {const del=new Float32Array(PN),ph=new Float32Array(PN);for(let i=0;i<PN;i++){del[i]=Math.random()*.45;ph[i]=Math.random()*6.283}
  pgeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(PN*3),3));pgeo.setAttribute('aTgt',new THREE.BufferAttribute(new Float32Array(PN*3),3));
@@ -349,7 +349,7 @@ await yieldTask();
 const rings=[0,1,2].map(()=>{const m=new THREE.Mesh(new THREE.RingGeometry(.996,1,160),new THREE.MeshBasicMaterial({color:0x0F0E0D,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=FY+.004;m.visible=false;scene.add(m);return m});
 
 /* ---------- dust (GPU) ---------- */
-const DN=mob?220:800;
+const DN=mob?350:800;
 {const p=new Float32Array(DN*3),sp=new Float32Array(DN),ph=new Float32Array(DN);
  for(let i=0;i<DN;i++){p[i*3]=(Math.random()-.5)*40;p[i*3+1]=Math.random()*12;p[i*3+2]=(Math.random()-.5)*40;sp[i]=.06+Math.random()*.2;ph[i]=i}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('aSp',new THREE.BufferAttribute(sp,1));g.setAttribute('aPh',new THREE.BufferAttribute(ph,1));
